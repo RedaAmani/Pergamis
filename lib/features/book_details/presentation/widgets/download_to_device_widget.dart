@@ -8,7 +8,7 @@ import 'package:calibre_web_companion/features/book_details/data/models/book_det
 import 'package:calibre_web_companion/features/settings/bloc/settings_bloc.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/shared/widgets/app_options_sheet.dart';
-import 'package:docman/docman.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:open_file/open_file.dart';
@@ -135,82 +135,41 @@ class DownloadToDeviceWidget extends StatelessWidget {
     }
   }
 
-  void _downloadBook(
+  Future<void> _downloadBook(
     BuildContext context,
     AppLocalizations localizations,
     BookDetailsModel book,
     String format,
   ) async {
     final settingsState = context.read<SettingsBloc>().state;
-    DocumentFile? selectedDirectory;
+    var selectedDirectory = settingsState.defaultDownloadPath;
 
-    if (Platform.isAndroid) {
-      if (settingsState.defaultDownloadPath.isEmpty) {
-        _showDownloadStatusSheet(
-          // ignore: use_build_context_synchronously
-          context,
-          localizations,
-          DownloadState.selectingDestination,
-          null,
-          0,
-          () {
-            Navigator.pop(context);
-          },
-        );
+    if (selectedDirectory.isEmpty ||
+        selectedDirectory.startsWith('content://') ||
+        !Directory(selectedDirectory).existsSync()) {
+      selectedDirectory = await FilePicker.getDirectoryPath() ?? '';
 
-        selectedDirectory = await DocMan.pick.directory();
-        if (selectedDirectory == null) {
-          // ignore: use_build_context_synchronously
-          Navigator.pop(context);
-
-          // ignore: use_build_context_synchronously
-          context.showSnackBar(
-            localizations.noFolderWasSelected,
-            isError: true,
-          );
-          return;
-        }
-      } else {
-        final uri = settingsState.defaultDownloadPath;
-        selectedDirectory =
-            uri.isNotEmpty ? await DocumentFile.fromUri(uri) : null;
-        if (selectedDirectory == null || !selectedDirectory.isDirectory) {
-          // ignore: use_build_context_synchronously
-          context.showSnackBar(
-            localizations.noFolderWasSelected,
-            isError: true,
-          );
-          return;
-        }
-
-        _showDownloadStatusSheet(
-          // ignore: use_build_context_synchronously
-          context,
-          localizations,
-          DownloadState.downloading,
-          null,
-          0,
-          () {
-            context.read<BookDetailsBloc>().add(CancelDownload());
-            Navigator.pop(context);
-          },
-        );
+      if (selectedDirectory.isEmpty) {
+        if (!context.mounted) return;
+        context.showSnackBar(localizations.noFolderWasSelected, isError: true);
+        return;
       }
-    } else {
-      _showDownloadStatusSheet(
-        context,
-        localizations,
-        DownloadState.downloading,
-        null,
-        0,
-        () {
-          context.read<BookDetailsBloc>().add(CancelDownload());
-          Navigator.pop(context);
-        },
-      );
     }
 
-    // ignore: use_build_context_synchronously
+    if (!context.mounted) return;
+
+    _showDownloadStatusSheet(
+      context,
+      localizations,
+      DownloadState.downloading,
+      null,
+      0,
+      () {
+        context.read<BookDetailsBloc>().add(CancelDownload());
+        Navigator.pop(context);
+      },
+    );
+
     context.read<BookDetailsBloc>().add(
       DownloadBook(
         bookId: book.id.toString(),
@@ -254,7 +213,6 @@ class DownloadToDeviceWidget extends StatelessWidget {
               },
               listener: (context, state) {
                 if (state.downloadState == DownloadState.success &&
-                    !Platform.isAndroid &&
                     state.downloadFilePath != null) {
                   OpenFile.open(state.downloadFilePath!);
                 }

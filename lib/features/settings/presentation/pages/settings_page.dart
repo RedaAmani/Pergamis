@@ -25,7 +25,6 @@ import 'package:calibre_web_companion/features/settings/presentation/widgets/syn
 import 'package:calibre_web_companion/features/settings/presentation/widgets/theme_selector_widget.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/shared/utils/status_colors.dart';
-import 'package:docman/docman.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -339,11 +338,9 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 24),
             _buildSectionTitle(context, localizations.customSend2EReader),
             _buildSend2EreaderToggle(context, state, localizations),
-            if (!Platform.isIOS) ...[
-              const SizedBox(height: 24),
-              _buildSectionTitle(context, 'Shelfmark'),
-              _buildDownloaderToggle(context, state, localizations),
-            ],
+            const SizedBox(height: 24),
+            _buildSectionTitle(context, 'Shelfmark'),
+            _buildDownloaderToggle(context, state, localizations),
           ],
     );
   }
@@ -897,7 +894,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              if (Platform.isAndroid) ...[
+              ...[
                 const SizedBox(height: 16),
                 const Divider(),
                 const SizedBox(height: 8),
@@ -937,18 +934,14 @@ class _SettingsPageState extends State<SettingsPage> {
                           return;
                         }
 
-                        if (state.defaultDownloadPath.isEmpty) {
-                          String? selectedPath;
+                        final configuredPath = state.defaultDownloadPath;
+                        if (configuredPath.isEmpty ||
+                            configuredPath.startsWith('content://') ||
+                            !Directory(configuredPath).existsSync()) {
+                          final selectedPath =
+                              await FilePicker.getDirectoryPath();
 
-                          if (Platform.isAndroid) {
-                            final selectedDirectory =
-                                await DocMan.pick.directory();
-                            selectedPath = selectedDirectory?.uri;
-                          } else {
-                            selectedPath = await FilePicker.getDirectoryPath();
-                          }
-
-                          if (selectedPath == null) {
+                          if (selectedPath == null || selectedPath.isEmpty) {
                             if (context.mounted) {
                               context.showSnackBar(
                                 localizations.noFolderWasSelected,
@@ -1927,7 +1920,7 @@ class _SettingsPageState extends State<SettingsPage> {
         onTap: () {
           showLicensePage(
             context: context,
-            applicationName: 'Calibre Web Companion',
+            applicationName: 'Pergamis',
             applicationVersion:
                 "${state.appVersion ?? ''} (${state.buildNumber ?? ''})",
             applicationIcon: Padding(

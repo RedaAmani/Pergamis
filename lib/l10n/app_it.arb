@@ -361,7 +361,7 @@
     "connectionError": "Errore di connessione",
     "pleaseEnterWebDavUrl": "Si prega di inserire un URL WebDAV valido",
     "loginSuccessfull": "Login effettuato con successo",
-    "enterUsernamePasswordForSSO": "Poiché Calibre Web Companion utilizza numerosi endpoint OPDS per offrire diverse funzionalità, e dato che attualmente l'OPDS supporta solo l'autenticazione tramite nome utente e password, è necessario fornire le proprie credenziali anche se si utilizza il Single Sign-On (SSO). Siamo consapevoli che ciò vada contro lo scopo dell'SSO, ma è un passaggio necessario per il corretto funzionamento dell'app. Speriamo di poter offrire una soluzione migliore nelle versioni future.",
+    "enterUsernamePasswordForSSO": "Poiché Pergamis utilizza numerosi endpoint OPDS per offrire diverse funzionalità, e dato che attualmente l'OPDS supporta solo l'autenticazione tramite nome utente e password, è necessario fornire le proprie credenziali anche se si utilizza il Single Sign-On (SSO). Siamo consapevoli che ciò vada contro lo scopo dell'SSO, ma è un passaggio necessario per il corretto funzionamento dell'app. Speriamo di poter offrire una soluzione migliore nelle versioni future.",
     "credentialsRequiredForSSO": "Credenziali necessarie per SSO",
     "readerSettings": "Impostazioni Lettore",
     "scrollDirection": "Direzione di scorrimento",

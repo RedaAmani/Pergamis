@@ -226,7 +226,7 @@ class KoSyncService {
           'progress': percentage.toStringAsFixed(2),
           // The wire format is a decimal fraction (0.4567 = 45.67%).
           'percentage': percentage / 100,
-          'device': 'Calibre Web Companion',
+          'device': 'Pergamis',
           'device_id': 'calibre-web-companion',
         },
         extraHeaders: _acceptHeaders,

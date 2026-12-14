@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:calibre_web_companion/core/exceptions/cancellation_exception.dart';
 import 'package:calibre_web_companion/core/services/download_manager.dart';
 import 'package:calibre_web_companion/core/services/reader_cache_service.dart';
-import 'package:calibre_web_companion/core/utils/document_bytes.dart';
 import 'package:calibre_web_companion/features/book_details/bloc/book_details_event.dart';
 import 'package:calibre_web_companion/features/book_details/bloc/book_details_state.dart';
 import 'package:calibre_web_companion/features/book_details/data/models/book_details_model.dart';
@@ -13,7 +12,6 @@ import 'package:calibre_web_companion/features/book_details/data/repositories/re
 import 'package:calibre_web_companion/features/book_view/data/models/book_view_model.dart';
 import 'package:calibre_web_companion/features/offline/data/models/offline_book_model.dart';
 import 'package:calibre_web_companion/features/offline/data/repositories/offline_library_repository.dart';
-import 'package:docman/docman.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
@@ -702,8 +700,7 @@ class BookDetailsBloc extends Bloc<BookDetailsEvent, BookDetailsState> {
 
       final bookBytes = BytesBuilder(copy: false);
 
-      // SAF-only path; a restored Android setting must not break iOS.
-      if (event.downloadToDeviceFirst && Platform.isAndroid) {
+      if (event.downloadToDeviceFirst) {
         if (state.bookDetails == null) {
           throw Exception('Book details not available for device download');
         }
@@ -711,7 +708,7 @@ class BookDetailsBloc extends Bloc<BookDetailsEvent, BookDetailsState> {
           throw Exception('Download directory is missing');
         }
 
-        final localFileUri = await repository.downloadBook(
+        final localFilePath = await repository.downloadBook(
           state.bookDetails!,
           event.selectedDirectory!,
           event.schema!,
@@ -731,12 +728,12 @@ class BookDetailsBloc extends Bloc<BookDetailsEvent, BookDetailsState> {
           return;
         }
 
-        final downloadedFile = await DocumentFile.fromUri(localFileUri);
-        if (downloadedFile == null || !downloadedFile.isFile) {
+        final downloadedFile = File(localFilePath);
+        if (!await downloadedFile.exists()) {
           throw Exception('Downloaded file could not be read from device');
         }
 
-        final bytes = await readDocumentBytes(downloadedFile);
+        final bytes = await downloadedFile.readAsBytes();
         if (bytes.isEmpty) {
           throw Exception('Downloaded file is empty');
         }
@@ -961,5 +958,4 @@ class BookDetailsBloc extends Bloc<BookDetailsEvent, BookDetailsState> {
   ) async {
     await progressRepository.saveProgress(event.bookUuid, event.locatorJson);
   }
-
 }

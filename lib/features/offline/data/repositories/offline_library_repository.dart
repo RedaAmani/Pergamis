@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:calibre_web_companion/core/utils/sandbox_path.dart';
 import 'package:calibre_web_companion/features/offline/data/models/offline_book_model.dart';
 import 'package:logger/logger.dart';
 import 'package:path_provider/path_provider.dart';
@@ -53,10 +52,7 @@ class OfflineLibraryRepository {
 
   OfflineBookModel _fromEntry(Map entry) {
     final book = OfflineBookModel.fromJson(Map<String, dynamic>.from(entry));
-    return book.copyWith(
-      filePath: SandboxPath.rebase(book.filePath),
-      coverPath: SandboxPath.rebaseNullable(book.coverPath),
-    );
+    return book;
   }
 
   Future<void> saveBook(OfflineBookModel book, {Uint8List? coverBytes}) async {
@@ -75,9 +71,7 @@ class OfflineLibraryRepository {
     final map = _readMap();
     final existing = map[uuid];
     if (existing is Map) {
-      final coverPath = SandboxPath.rebaseNullable(
-        existing['coverPath']?.toString(),
-      );
+      final coverPath = existing['coverPath']?.toString();
       if (coverPath != null && coverPath.isNotEmpty) {
         try {
           final f = File(coverPath);
@@ -93,11 +87,7 @@ class OfflineLibraryRepository {
 
   Future<String?> _writeCover(String uuid, Uint8List bytes) async {
     try {
-      // Not Documents: on iOS that folder is visible in the Files app.
-      final dir =
-          Platform.isIOS
-              ? await getApplicationSupportDirectory()
-              : await getApplicationDocumentsDirectory();
+      final dir = await getApplicationDocumentsDirectory();
       final coverDir = Directory('${dir.path}/$_coverDirName');
       if (!coverDir.existsSync()) coverDir.createSync(recursive: true);
       final safeName = uuid.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');

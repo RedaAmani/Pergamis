@@ -11,7 +11,6 @@ import 'package:calibre_web_companion/features/reader/data/internal_reader_forma
 import 'package:calibre_web_companion/features/reader/presentation/page_reader_launcher.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:cosmos_epub/cosmos_epub.dart';
-import 'package:docman/docman.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
@@ -230,12 +229,6 @@ class _OfflineLibraryPageState extends State<OfflineLibraryPage> {
   }
 
   Future<void> _deleteFile(String path) async {
-    if (Platform.isAndroid &&
-        (path.startsWith('content://') || path.startsWith('file://'))) {
-      final doc = await DocumentFile.fromUri(path);
-      if (doc != null && doc.exists) await doc.delete();
-      return;
-    }
     final file = File(path);
     if (file.existsSync()) await file.delete();
   }

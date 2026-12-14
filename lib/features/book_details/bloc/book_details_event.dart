@@ -1,7 +1,6 @@
 import 'package:calibre_web_companion/features/book_details/data/models/book_details_model.dart';
 import 'package:calibre_web_companion/features/book_view/data/models/book_view_model.dart';
 import 'package:calibre_web_companion/features/settings/data/models/download_schema.dart';
-import 'package:docman/docman.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 
@@ -66,7 +65,7 @@ class DownloadBook extends BookDetailsEvent {
   final String author;
   final String series;
   final double seriesIndex;
-  final DocumentFile? directory;
+  final String? directory;
   final DownloadSchema schema;
   final String pathTemplate;
 
@@ -114,7 +113,7 @@ class SendBookByEmail extends BookDetailsEvent {
 }
 
 class OpenBookInReader extends BookDetailsEvent {
-  final DocumentFile? selectedDirectory;
+  final String? selectedDirectory;
   final DownloadSchema schema;
   final String pathTemplate;
 
@@ -213,7 +212,7 @@ class SendToEReaderViaBrowser extends BookDetailsEvent {
   final String title;
   final String send2ereaderUrl;
   final bool downloadToDeviceFirst;
-  final DocumentFile? selectedDirectory;
+  final String? selectedDirectory;
   final DownloadSchema? schema;
   final String pathTemplate;
 

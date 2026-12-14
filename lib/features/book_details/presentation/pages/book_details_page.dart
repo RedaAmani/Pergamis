@@ -37,7 +37,7 @@ import 'package:calibre_web_companion/shared/widgets/app_skeletonizer.dart';
 import 'package:calibre_web_companion/shared/widgets/book_cover_widget.dart';
 import 'package:cosmos_epub/cosmos_epub.dart';
 import 'package:cosmos_epub/show_epub.dart' as cosmos_reader;
-import 'package:docman/docman.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -385,7 +385,6 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
     await prefs.setDouble('kosync_applied_$bookUuid', percentage);
   }
 
-
   Future<void> _runAutoOpen(
     BuildContext context,
     BookDetailsState state,
@@ -417,37 +416,26 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
     AppLocalizations localizations,
   ) async {
     final settingsState = context.read<SettingsBloc>().state;
-    DocumentFile? selectedDirectory;
+    var selectedDirectory = settingsState.defaultDownloadPath;
 
-    if (Platform.isAndroid) {
-      if (settingsState.defaultDownloadPath.isEmpty) {
-        selectedDirectory = await DocMan.pick.directory();
-        if (selectedDirectory == null) {
-          if (context.mounted) {
-            context.showSnackBar(
-              localizations.noFolderWasSelected,
-              isError: true,
-            );
-          }
-          return;
+    if (selectedDirectory.isEmpty ||
+        selectedDirectory.startsWith('content://') ||
+        !Directory(selectedDirectory).existsSync()) {
+      selectedDirectory = await FilePicker.getDirectoryPath() ?? '';
+
+      if (selectedDirectory.isEmpty) {
+        if (context.mounted) {
+          context.showSnackBar(
+            localizations.noFolderWasSelected,
+            isError: true,
+          );
         }
-      } else {
-        final uri = settingsState.defaultDownloadPath;
-        selectedDirectory =
-            uri.isNotEmpty ? await DocumentFile.fromUri(uri) : null;
-        if (selectedDirectory == null || !selectedDirectory.isDirectory) {
-          if (context.mounted) {
-            context.showSnackBar(
-              localizations.noFolderWasSelected,
-              isError: true,
-            );
-          }
-          return;
-        }
+        return;
       }
     }
 
     if (!context.mounted) return;
+
     context.read<BookDetailsBloc>().add(
       OpenBookInReader(
         selectedDirectory: selectedDirectory,
@@ -1523,50 +1511,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
             onPressed:
                 isLoading
                     ? null
-                    : () async {
-                      DocumentFile? selectedDirectory;
-
-                      if (Platform.isAndroid) {
-                        if (settingsState.defaultDownloadPath.isEmpty) {
-                          selectedDirectory = await DocMan.pick.directory();
-                          if (selectedDirectory == null) {
-                            // ignore: use_build_context_synchronously
-                            Navigator.pop(context);
-
-                            // ignore: use_build_context_synchronously
-                            context.showSnackBar(
-                              localizations.noFolderWasSelected,
-                              isError: true,
-                            );
-                            return;
-                          }
-                        } else {
-                          final uri = settingsState.defaultDownloadPath;
-                          selectedDirectory =
-                              uri.isNotEmpty
-                                  ? await DocumentFile.fromUri(uri)
-                                  : null;
-                          if (selectedDirectory == null ||
-                              !selectedDirectory.isDirectory) {
-                            // ignore: use_build_context_synchronously
-                            context.showSnackBar(
-                              localizations.noFolderWasSelected,
-                              isError: true,
-                            );
-                            return;
-                          }
-                        }
-                      }
-
-                      // ignore: use_build_context_synchronously
-                      context.read<BookDetailsBloc>().add(
-                        OpenBookInReader(
-                          selectedDirectory: selectedDirectory,
-                          schema: settingsState.downloadSchema,
-                          pathTemplate: settingsState.downloadPathTemplate,
-                        ),
-                      );
-                    },
+                    : () => _triggerExternalReader(context, localizations),
             tooltip: localizations.openInReader,
           ),
       BookDetailsAction.openInBrowser.key:

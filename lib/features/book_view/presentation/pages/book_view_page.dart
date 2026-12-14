@@ -12,7 +12,6 @@ import 'package:calibre_web_companion/features/book_view/presentation/widgets/se
 import 'package:calibre_web_companion/features/book_view/presentation/widgets/series_folder_card.dart';
 import 'package:calibre_web_companion/features/offline/cubit/connectivity_cubit.dart';
 import 'package:calibre_web_companion/features/offline/data/services/offline_backfill_service.dart';
-import 'package:calibre_web_companion/features/scan_book/presentation/pages/scan_book_page.dart';
 import 'package:calibre_web_companion/features/scan_book/presentation/scan_flow.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/shared/widgets/app_options_sheet.dart';
@@ -477,13 +476,6 @@ class _BookViewPageState extends State<BookViewPage> {
       options: [
         if (canLookupMetadata)
           AppSheetOption(
-            icon: Icons.qr_code_scanner_rounded,
-            title: localizations.scan,
-            subtitle: localizations.scanBarcodeDescription,
-            onTap: () => _openScanner(context),
-          ),
-        if (canLookupMetadata)
-          AppSheetOption(
             icon: Icons.keyboard_rounded,
             title: localizations.enterIsbn,
             subtitle: localizations.enterIsbnDescription,
@@ -497,15 +489,6 @@ class _BookViewPageState extends State<BookViewPage> {
         ),
       ],
     );
-  }
-
-  Future<void> _openScanner(BuildContext context) async {
-    final added = await Navigator.of(
-      context,
-    ).push<bool>(AppTransitions.createSlideRoute(const ScanBookPage()));
-    if (added == true && context.mounted) {
-      context.read<BookViewBloc>().add(const RefreshBooks());
-    }
   }
 
   Future<void> _startIsbnEntry(BuildContext context) async {
@@ -591,11 +574,9 @@ class _BookViewPageState extends State<BookViewPage> {
     AppLocalizations localizations,
   ) async {
     const allowed = ['pdf', 'epub', 'mobi', 'fb2', 'cbr', 'djvu', 'cbz'];
-    // iOS has no system file types for mobi/fb2/cbr/djvu and would grey them
-    // out, so pick any file there and check the extension afterwards.
     final result = await FilePicker.pickFiles(
-      type: Platform.isIOS ? FileType.any : FileType.custom,
-      allowedExtensions: Platform.isIOS ? null : allowed,
+      type: FileType.custom,
+      allowedExtensions: allowed,
       allowMultiple: false,
     );
 

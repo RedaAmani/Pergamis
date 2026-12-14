@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:calibre_web_companion/core/services/snackbar.dart';
 import 'package:calibre_web_companion/features/settings/bloc/settings_bloc.dart';
 import 'package:calibre_web_companion/features/settings/bloc/settings_event.dart';
@@ -10,7 +8,6 @@ import 'package:calibre_web_companion/features/settings/data/models/download_sch
 import 'package:calibre_web_companion/features/settings/presentation/widgets/download_path_template_dialog.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/shared/widgets/app_dialog_button.dart';
-import 'package:docman/docman.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,11 +20,9 @@ class DownloadOptionsWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        if (Platform.isAndroid) ...[
-          _buildSelectingDownloadFolder(context),
-          _buildSelectingDownloadSchema(context),
-          const _DownloadFileNameCard(),
-        ],
+        _buildSelectingDownloadFolder(context),
+        _buildSelectingDownloadSchema(context),
+        const _DownloadFileNameCard(),
       ],
     );
   }
@@ -78,15 +73,7 @@ class DownloadOptionsWidget extends StatelessWidget {
                         Theme.of(context).colorScheme.primaryContainer,
                   ),
                   onPressed: () async {
-                    String? selectedPath;
-
-                    if (Platform.isAndroid) {
-                      final DocumentFile? selectedDirectory =
-                          await DocMan.pick.directory();
-                      selectedPath = selectedDirectory?.uri;
-                    } else {
-                      selectedPath = await FilePicker.getDirectoryPath();
-                    }
+                    final selectedPath = await FilePicker.getDirectoryPath();
 
                     if (selectedPath == null) {
                       // ignore: use_build_context_synchronously

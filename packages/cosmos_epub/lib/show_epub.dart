@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:cosmos_epub/Helpers/context_extensions.dart';
 import 'package:cosmos_epub/Helpers/epub_content_parser.dart';
 import 'package:cosmos_epub/Helpers/functions.dart';
@@ -8,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:html/parser.dart' as html_parser;
-import 'package:screen_brightness/screen_brightness.dart';
 
 import 'Component/constants.dart';
 import 'Component/circle_button.dart';
@@ -87,7 +85,6 @@ class ShowEpub extends StatefulWidget {
 class ShowEpubState extends State<ShowEpub> {
   String htmlContent = '';
   EpubContentParser? contentParser;
-  bool showBrightnessWidget = false;
   final controller = ScrollController();
   Future<void> loadChapterFuture = Future.value(true);
   List<LocalChapterModel> chaptersList = [];
@@ -99,7 +96,6 @@ class ShowEpubState extends State<ShowEpub> {
   late String bookId;
   String bookTitle = '';
   String chapterTitle = '';
-  double brightnessLevel = 0.5;
 
   late String selectedTextStyle;
 
@@ -169,11 +165,11 @@ class ShowEpubState extends State<ShowEpub> {
 
   String _pageExcerpt(int page) {
     if (page < 0 || page >= _pageHtmls.length) return '';
-    final text = (html_parser.parse(_pageHtmls[page]).documentElement?.text ??
-            '')
-        .replaceAll('\u00AD', '')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+    final text =
+        (html_parser.parse(_pageHtmls[page]).documentElement?.text ?? '')
+            .replaceAll('\u00AD', '')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
     return text.length > 140 ? '${text.substring(0, 140)}…' : text;
   }
 
@@ -307,13 +303,6 @@ class ShowEpubState extends State<ShowEpub> {
 
   Future<bool> backPress() async {
     return true;
-  }
-
-  void setBrightness(double brightness) async {
-    await ScreenBrightness().setScreenBrightness(brightness);
-    await Future.delayed(const Duration(seconds: 5));
-    showBrightnessWidget = false;
-    updateUI();
   }
 
   updateFontSettings() {
@@ -763,73 +752,6 @@ class ShowEpubState extends State<ShowEpub> {
                                       }
                                   }
                                 }),
-                            Align(
-                              alignment: Alignment.bottomRight,
-                              child: Visibility(
-                                visible: showBrightnessWidget && defaultTargetPlatform != TargetPlatform.linux,
-                                child: Container(
-                                    height: 150.h,
-                                    width: 30.w,
-                                    alignment: Alignment.bottomCenter,
-                                    margin: EdgeInsets.only(
-                                        bottom: 40.h, right: 15.w),
-                                    child: Column(
-                                      children: [
-                                        Icon(
-                                          Icons.brightness_7,
-                                          size: 14.h,
-                                          color: fontColor,
-                                        ),
-                                        SizedBox(
-                                          height: 120.h,
-                                          width: 30.w,
-                                          child: RotatedBox(
-                                              quarterTurns: -1,
-                                              child: SliderTheme(
-                                                  data: SliderThemeData(
-                                                    activeTrackColor:
-                                                        staticThemeId == 4
-                                                            ? Colors.white
-                                                            : Colors.blue,
-                                                    disabledThumbColor:
-                                                        Colors.transparent,
-                                                    inactiveTrackColor: Colors
-                                                        .grey
-                                                        .withOpacity(0.5),
-                                                    trackHeight: 5.0,
-                                                    thumbColor: staticThemeId ==
-                                                            4
-                                                        ? Colors.grey
-                                                            .withOpacity(0.8)
-                                                        : Colors.blue,
-                                                    thumbShape:
-                                                        RoundSliderThumbShape(
-                                                            enabledThumbRadius:
-                                                                0.r),
-                                                    overlayShape:
-                                                        RoundSliderOverlayShape(
-                                                            overlayRadius:
-                                                                10.r),
-                                                  ),
-                                                  child: Slider(
-                                                    value: brightnessLevel,
-                                                    min: 0.0,
-                                                    max: 1.0,
-                                                    onChangeEnd:
-                                                        (double value) {
-                                                      setBrightness(value);
-                                                    },
-                                                    onChanged: (double value) {
-                                                      setState(() {
-                                                        brightnessLevel = value;
-                                                      });
-                                                    },
-                                                  ))),
-                                        ),
-                                      ],
-                                    )),
-                              ),
-                            )
                           ],
                         )),
                         AnimatedContainer(
@@ -1014,23 +936,6 @@ class ShowEpubState extends State<ShowEpub> {
                               SizedBox(
                                 width: 5.w,
                               ),
-                              if (defaultTargetPlatform != TargetPlatform.linux)
-                                InkWell(
-                                    onTap: () async {
-                                      setState(() {
-                                        showBrightnessWidget = true;
-                                      });
-                                      await Future.delayed(
-                                          const Duration(seconds: 7));
-                                      setState(() {
-                                        showBrightnessWidget = false;
-                                      });
-                                    },
-                                    child: Icon(
-                                      Icons.brightness_high_sharp,
-                                      size: 20.h,
-                                      color: fontColor,
-                                    )),
                               SizedBox(
                                 width: 10.w,
                               )

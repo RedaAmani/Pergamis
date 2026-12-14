@@ -12,7 +12,6 @@ import 'package:calibre_web_companion/features/shelf_details/data/repositories/s
 import 'package:calibre_web_companion/features/sync/bloc/sync_event.dart';
 import 'package:calibre_web_companion/features/sync/bloc/sync_state.dart';
 import 'package:calibre_web_companion/features/sync/data/models/sync_filter.dart';
-import 'package:docman/docman.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
@@ -52,7 +51,9 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
   Future<void> _onStartSync(StartSync event, Emitter<SyncState> emit) async {
     final settings = await settingsRepository.getSettings();
 
-    if (Platform.isAndroid && settings.defaultDownloadPath.isEmpty) {
+    if (settings.defaultDownloadPath.isEmpty ||
+        settings.defaultDownloadPath.startsWith('content://') ||
+        !Directory(settings.defaultDownloadPath).existsSync()) {
       emit(
         state.copyWith(
           status: SyncStatus.error,
@@ -444,18 +445,11 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
 
     try {
       final settings = await settingsRepository.getSettings();
-      // iOS has no SAF folder; books go to the app sandbox instead.
-      DocumentFile? dir;
-      if (Platform.isAndroid) {
-        try {
-          if (settings.defaultDownloadPath.isNotEmpty) {
-            dir = await DocumentFile.fromUri(settings.defaultDownloadPath);
-          }
-        } catch (e) {
-          logger.e('Error accessing download directory: $e');
-        }
-
-        if (dir == null) throw Exception('Invalid download directory');
+      final directoryPath = settings.defaultDownloadPath;
+      if (directoryPath.isEmpty ||
+          directoryPath.startsWith('content://') ||
+          !Directory(directoryPath).existsSync()) {
+        throw Exception('Invalid download directory. Check Settings.');
       }
 
       var bookDetails = await bookDetailsRepository.getBookDetails(
@@ -501,20 +495,14 @@ class SyncBloc extends Bloc<SyncEvent, SyncState> {
         }
       }
 
-      final path =
-          dir == null
-              ? await bookDetailsRepository.downloadBookToDevice(
-                bookDetails,
-                format: formatToDownload.toLowerCase(),
-              )
-              : await bookDetailsRepository.downloadBook(
-                bookDetails,
-                dir,
-                settings.downloadSchema,
-                pathTemplate: settings.downloadPathTemplate,
-                format: formatToDownload,
-                progressCallback: (bytes) {},
-              );
+      final path = await bookDetailsRepository.downloadBook(
+        bookDetails,
+        directoryPath,
+        settings.downloadSchema,
+        pathTemplate: settings.downloadPathTemplate,
+        format: formatToDownload,
+        progressCallback: (bytes) {},
+      );
 
       await downloadManager.registerDownload(item.book.uuid, path);
 

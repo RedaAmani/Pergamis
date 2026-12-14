@@ -445,7 +445,7 @@
     "loginFailed": "Login falhou:",
     "configureAndSync": "Configurar e Sincronizar",
     "discoverAllSectionsDisabledTitle": "Todas as seções de Descobrir estão desativadas",
-    "enterUsernamePasswordForSSO": "Como o Calibre Web Companion usa vários endpoints OPDS para oferecer diferentes recursos, e o OPDS atualmente só funciona com autenticação por nome de usuário e senha, você precisa fornecer suas credenciais, mesmo ao usar SSO. Sabemos que isso vai contra o propósito do SSO, mas é necessário para que o aplicativo funcione corretamente. Esperamos que versões futuras ofereçam uma solução melhor.",
+    "enterUsernamePasswordForSSO": "Como o Pergamis usa vários endpoints OPDS para oferecer diferentes recursos, e o OPDS atualmente só funciona com autenticação por nome de usuário e senha, você precisa fornecer suas credenciais, mesmo ao usar SSO. Sabemos que isso vai contra o propósito do SSO, mas é necessário para que o aplicativo funcione corretamente. Esperamos que versões futuras ofereçam uma solução melhor.",
     "syncCompletedSuccessfully": "Sincronização concluída com sucesso",
     "internalReaderSupportsOnlyEpub": "O leitor interno suporta somente EPUB. Formatos disponíveis:{formats}",
     "pleaseSetDefaultDownloadFolderFirst": "Por favor, primeiro defina uma pasta de download padrão nas Configurações.",
@@ -550,5 +550,5 @@
     "widgetTapAction": "Ao tocar no widget",
     "widgetTapActionDescription": "Escolha o que será aberto ao tocar em um livro na tela inicial.",
     "widgetActionOpenApp": "Apenas abrir o app",
-    "widgetHowToAddDescription": "Mantenha pressionada a tela inicial, selecione Widgets e escolha Calibre Web Companion."
+    "widgetHowToAddDescription": "Mantenha pressionada a tela inicial, selecione Widgets e escolha Pergamis."
 }

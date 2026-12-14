@@ -56,7 +56,7 @@
     "dutch": "Flemenkçe",
     "title": "Başlık",
     "required": "Gerekli",
-    "enterUsernamePasswordForSSO": "Calibre Web Companion, farklı özellikler sağlamak için birçok OPDS uç noktası kullandığından ve OPDS şu anda yalnızca kullanıcı adı/şifre kimlik doğrulamasıyla çalıştığından, SSO kullanırken bile kimlik bilgilerinizi sağlamanız gerekmektedir. Bunun SSO'nun amacına aykırı olduğunu biliyoruz, ancak uygulamanın doğru çalışması için gereklidir. Umarım gelecekteki sürümler daha iyi bir çözüm sunar.",
+    "enterUsernamePasswordForSSO": "Pergamis, farklı özellikler sağlamak için birçok OPDS uç noktası kullandığından ve OPDS şu anda yalnızca kullanıcı adı/şifre kimlik doğrulamasıyla çalıştığından, SSO kullanırken bile kimlik bilgilerinizi sağlamanız gerekmektedir. Bunun SSO'nun amacına aykırı olduğunu biliyoruz, ancak uygulamanın doğru çalışması için gereklidir. Umarım gelecekteki sürümler daha iyi bir çözüm sunar.",
     "pleaseLoginWithYourSSOAccount": "Lütfen SSO hesabınızla giriş yapın. Başarılı girişin ardından uygulamaya yönlendirileceksiniz.",
     "sectionDisabledDescription": "Bu bölüm Calibre-Web sunucu ayarlarınızda devre dışı bırakılmış gibi görünüyor veya mevcut değil.",
     "showReadNowButtonDescription": "'E-Okuyucuya gönder' düğmesini, yapıtları doğrudan açmak için 'Şimdi oku' düğmesiyle değiştirir.",

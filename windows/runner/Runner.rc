@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "de.doen1el" "\0"
-            VALUE "FileDescription", "calibre_web_companion" "\0"
+            VALUE "CompanyName", "DocZen" "\0"
+            VALUE "FileDescription", "Pergamis" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "calibre_web_companion" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 de.doen1el. All rights reserved." "\0"
-            VALUE "OriginalFilename", "calibre_web_companion.exe" "\0"
-            VALUE "ProductName", "calibre_web_companion" "\0"
+            VALUE "InternalName", "Pergamis" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 DocZen. All rights reserved." "\0"
+            VALUE "OriginalFilename", "Pergamis.exe" "\0"
+            VALUE "ProductName", "Pergamis" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

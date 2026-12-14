@@ -15,11 +15,11 @@ import 'package:calibre_web_companion/features/book_details/presentation/widgets
 import 'package:calibre_web_companion/features/book_view/data/models/book_view_model.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/shared/widgets/book_cover_widget.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_rating/flutter_rating.dart';
 import 'package:get_it/get_it.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -623,14 +623,24 @@ class _EditBookMetadataDialogState extends State<_EditBookMetadataDialog> {
 
   Future<void> _pickImage() async {
     try {
-      final picker = ImagePicker();
-      final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+      final result = await FilePicker.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true,
+      );
 
-      if (pickedFile != null) {
-        final bytes = await pickedFile.readAsBytes();
+      if (result != null && result.files.isNotEmpty) {
+        final pickedFile = result.files.single;
+        final bytes = pickedFile.bytes;
+
+        if (bytes == null) {
+          throw Exception('Unable to read the selected image');
+        }
+
         setState(() {
           _selectedCoverBytes = bytes;
           _selectedCoverName = pickedFile.name;
+          _newCoverUrl = null;
         });
       }
     } catch (e) {

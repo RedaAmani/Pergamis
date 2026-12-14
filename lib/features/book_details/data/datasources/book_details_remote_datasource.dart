@@ -8,10 +8,8 @@ import 'package:calibre_web_companion/core/services/api_service.dart';
 import 'package:calibre_web_companion/core/services/tag_service.dart';
 import 'package:calibre_web_companion/core/utils/book_drop.dart';
 import 'package:calibre_web_companion/core/utils/book_mime_types.dart';
-import 'package:calibre_web_companion/core/utils/document_bytes.dart';
 import 'package:calibre_web_companion/core/utils/file_name_utils.dart';
 import 'package:calibre_web_companion/core/utils/pubdate.dart';
-import 'package:calibre_web_companion/core/utils/saf_file_copy.dart';
 import 'package:calibre_web_companion/features/book_details/data/models/book_details_model.dart';
 import 'package:calibre_web_companion/features/book_details/data/models/custom_column_model.dart';
 import 'package:calibre_web_companion/features/book_details/data/models/metadata_models.dart';
@@ -20,7 +18,6 @@ import 'package:calibre_web_companion/features/reader/data/internal_reader_forma
 import 'package:calibre_web_companion/features/settings/data/models/download_file_name_options.dart';
 import 'package:calibre_web_companion/features/settings/data/models/download_path_template.dart';
 import 'package:calibre_web_companion/features/settings/data/models/download_schema.dart';
-import 'package:docman/docman.dart';
 import 'package:get_it/get_it.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
@@ -320,7 +317,7 @@ class BookDetailsRemoteDatasource {
 
   Future<String> downloadBook(
     BookDetailsModel book,
-    DocumentFile selectedDirectory,
+    String selectedDirectory,
     DownloadSchema schema, {
     required String pathTemplate,
     String format = 'epub',
@@ -657,21 +654,23 @@ class BookDetailsRemoteDatasource {
   // Downloads from before #223 were saved with '_' instead of spaces and
   // brackets; rename them so KOReader's filename sync matches again.
   Future<String?> _renameLegacyDownload(
-    DocumentFile directory,
+    Directory directory,
     String legacyName,
     String fileName,
   ) async {
     if (legacyName == fileName) return null;
-    final legacyFile = await directory.find(legacyName);
-    if (legacyFile == null || !legacyFile.isFile) return null;
-
-    final renamed = await renameSafDocument(legacyFile, fileName);
-    if (renamed == null) {
-      logger.w('Could not rename "$legacyName" to "$fileName"');
+    final legacyFile = File(path.join(directory.path, legacyName));
+    if (!await legacyFile.exists()) return null;
+    try {
+      final renamed = await legacyFile.rename(
+        path.join(directory.path, fileName),
+      );
+      logger.i('Renamed "$legacyName" to "$fileName"');
+      return renamed.path;
+    } catch (e) {
+      logger.w('Could not rename "$legacyName" to "$fileName": $e');
       return null;
     }
-    logger.i('Renamed "$legacyName" to "$fileName"');
-    return renamed;
   }
 
   String? _serverFileName(
@@ -689,20 +688,8 @@ class BookDetailsRemoteDatasource {
     return baseName.isEmpty ? null : '$baseName.$format';
   }
 
-  Future<DocumentFile> _getOrCreateDirectory(
-    DocumentFile parent,
-    String name,
-  ) async {
-    final existing = await parent.find(name);
-    if (existing != null && existing.isDirectory) {
-      return existing;
-    }
-    final created = await parent.createDirectory(name);
-    if (created == null) {
-      logger.w('Could not create directory "$name", using ${parent.uri}');
-      return parent;
-    }
-    return created;
+  Future<Directory> _getOrCreateDirectory(Directory parent, String name) async {
+    return Directory(path.join(parent.path, name)).create(recursive: true);
   }
 
   Future<Map<String, String>> _fetchCustomColumns(BookDetailsModel book) async {
@@ -885,7 +872,7 @@ class BookDetailsRemoteDatasource {
 
   Future<String> downloadBookToPath({
     required BookDetailsModel book,
-    required DocumentFile selectedDirectory,
+    required String selectedDirectory,
     required DownloadSchema schema,
     required String pathTemplate,
     String format = 'epub',
@@ -912,7 +899,13 @@ class BookDetailsRemoteDatasource {
       String fileName = '${toFileName(safeTitle)}.$format';
       String legacyBaseName = safeTitle;
 
-      DocumentFile targetDir = selectedDirectory;
+      final rootDirectory = Directory(selectedDirectory);
+      if (!await rootDirectory.exists()) {
+        throw Exception(
+          'Download directory does not exist: $selectedDirectory',
+        );
+      }
+      Directory targetDir = rootDirectory;
       String? safeSeries;
 
       if (book.series.isNotEmpty) {
@@ -923,19 +916,16 @@ class BookDetailsRemoteDatasource {
         case DownloadSchema.flat:
           break;
         case DownloadSchema.authorOnly:
-          targetDir = await _getOrCreateDirectory(
-            selectedDirectory,
-            safeAuthor,
-          );
+          targetDir = await _getOrCreateDirectory(rootDirectory, safeAuthor);
         case DownloadSchema.authorBook:
           final authorDir = await _getOrCreateDirectory(
-            selectedDirectory,
+            rootDirectory,
             safeAuthor,
           );
           targetDir = await _getOrCreateDirectory(authorDir, safeTitle);
         case DownloadSchema.authorSeriesBook:
           final authorDir = await _getOrCreateDirectory(
-            selectedDirectory,
+            rootDirectory,
             safeAuthor,
           );
           if (safeSeries != null && safeSeries.isNotEmpty) {
@@ -949,18 +939,18 @@ class BookDetailsRemoteDatasource {
           }
         case DownloadSchema.authorSortOnly:
           targetDir = await _getOrCreateDirectory(
-            selectedDirectory,
+            rootDirectory,
             safeAuthorSort,
           );
         case DownloadSchema.authorSortBook:
           final authorDir = await _getOrCreateDirectory(
-            selectedDirectory,
+            rootDirectory,
             safeAuthorSort,
           );
           targetDir = await _getOrCreateDirectory(authorDir, safeTitle);
         case DownloadSchema.authorSortSeriesBook:
           final authorDir = await _getOrCreateDirectory(
-            selectedDirectory,
+            rootDirectory,
             safeAuthorSort,
           );
           if (safeSeries != null && safeSeries.isNotEmpty) {
@@ -974,10 +964,7 @@ class BookDetailsRemoteDatasource {
           }
         case DownloadSchema.seriesOnly:
           if (safeSeries != null && safeSeries.isNotEmpty) {
-            targetDir = await _getOrCreateDirectory(
-              selectedDirectory,
-              safeSeries,
-            );
+            targetDir = await _getOrCreateDirectory(rootDirectory, safeSeries);
           }
         case DownloadSchema.custom:
           final requestedColumns = DownloadPathTemplate.customColumnFields(
@@ -1026,11 +1013,11 @@ class BookDetailsRemoteDatasource {
         if (remembered != null) fileName = remembered;
       }
 
-      final existingFile = await targetDir.find(fileName);
+      var destinationFile = File(path.join(targetDir.path, fileName));
 
-      if (reuseExistingFile && existingFile != null && existingFile.isFile) {
+      if (reuseExistingFile && await destinationFile.exists()) {
         logger.w('File already exists: $fileName');
-        return existingFile.uri.toString();
+        return destinationFile.path;
       }
 
       if (reuseExistingFile && !nameOptions.useServerFileName) {
@@ -1054,17 +1041,18 @@ class BookDetailsRemoteDatasource {
           logger.w('Server sent no file name, using the download scheme');
         } else if (serverName != fileName) {
           fileName = serverName;
+          destinationFile = File(path.join(targetDir.path, fileName));
           await DownloadFileNameOptions.rememberServerName(
             prefs,
             bookId,
             format,
             fileName,
           );
-          final existing = await targetDir.find(fileName);
-          if (reuseExistingFile && existing != null && existing.isFile) {
+          final existing = File(path.join(targetDir.path, fileName));
+          if (reuseExistingFile && await existing.exists()) {
             logger.w('File already exists: $fileName');
             await response.stream.listen(null).cancel();
-            return existing.uri.toString();
+            return existing.path;
           }
         }
       }
@@ -1074,40 +1062,30 @@ class BookDetailsRemoteDatasource {
         'Download response status: ${response.statusCode}, Content length: $contentLength',
       );
 
-      // Spool to a temp file and let docman copy it natively: buffering the
-      // whole book in Dart and passing it over the platform channel OOMs on
-      // large books (#210).
-      final tempDir = await Directory(
-        '${(await getTemporaryDirectory()).path}/downloads',
-      ).create(recursive: true);
+      // Stream into a temporary file in the destination directory, then rename.
       final tempFile = File(
-        '${tempDir.path}/${DateTime.now().microsecondsSinceEpoch}.$format',
+        path.join(
+          targetDir.path,
+          '.$fileName.${DateTime.now().microsecondsSinceEpoch}.part',
+        ),
       );
 
-      final String? createdUri;
-      final int receivedBytes;
+      late final int receivedBytes;
       try {
         receivedBytes = await _writeStreamToFile(
           response,
           tempFile,
           progressCallback,
         );
-        createdUri = await copyFileToSafDirectory(
-          tempFile,
-          targetDir,
-          fileName,
+        if (await destinationFile.exists()) await destinationFile.delete();
+        final savedFile = await tempFile.rename(destinationFile.path);
+        logger.i(
+          'Download complete: ${savedFile.path} with $receivedBytes bytes',
         );
+        return savedFile.path;
       } finally {
-        if (tempFile.existsSync()) await tempFile.delete();
+        if (await tempFile.exists()) await tempFile.delete();
       }
-
-      if (createdUri == null) {
-        logger.e('Failed to create file in SAF directory');
-        throw Exception('Failed to create file in SAF directory');
-      }
-
-      logger.i('Download complete: $createdUri with $receivedBytes bytes');
-      return createdUri;
     } catch (e) {
       logger.e('Exception while downloading book: $e');
       throw Exception('Error downloading book: $e');
@@ -1146,7 +1124,7 @@ class BookDetailsRemoteDatasource {
 
   Future<bool> openInReader(
     BookDetailsModel book,
-    DocumentFile? selectedDirectory,
+    String? selectedDirectory,
     DownloadSchema schema, {
     required String pathTemplate,
     Function(int)? progressCallback,
@@ -1154,15 +1132,12 @@ class BookDetailsRemoteDatasource {
   }) async {
     try {
       logger.i('Opening book in reader: ${book.title}');
-
-      String format = 'epub';
-      if (book.formats.isNotEmpty) {
-        format = book.formats.first.toLowerCase();
-      }
+      final format =
+          book.formats.isNotEmpty ? book.formats.first.toLowerCase() : 'epub';
 
       String localPath;
       String durablePath;
-      if (selectedDirectory == null) {
+      if (selectedDirectory == null || selectedDirectory.isEmpty) {
         localPath = await downloadBookToDevice(
           book,
           format: format,
@@ -1170,7 +1145,7 @@ class BookDetailsRemoteDatasource {
         );
         durablePath = localPath;
       } else {
-        final filePath = await downloadBookToPath(
+        durablePath = await downloadBookToPath(
           book: book,
           selectedDirectory: selectedDirectory,
           schema: schema,
@@ -1178,42 +1153,22 @@ class BookDetailsRemoteDatasource {
           format: format,
           progressCallback: progressCallback,
         );
-
-        final file =
-            filePath.isNotEmpty ? await DocumentFile.fromUri(filePath) : null;
-
-        if (file == null || !file.isFile) {
-          logger.e('Downloaded file is not a valid file: $filePath');
+        if (!await File(durablePath).exists()) {
+          logger.e('Downloaded file is not available: $durablePath');
           return false;
         }
-
-        if (await openSafDocument(filePath, mimeType: bookMimeType(format))) {
-          await onFileDownloaded?.call(filePath);
-          logger.i('Opened downloaded file in place: $filePath');
-          return true;
-        }
-
-        final cachedFile = await file.cache();
-        if (cachedFile == null) {
-          logger.e('Could not cache file for opening');
-          return false;
-        }
-        localPath = cachedFile.path;
-        durablePath = filePath;
+        localPath = durablePath;
       }
 
       await onFileDownloaded?.call(durablePath);
-
       final result = await OpenFile.open(
         localPath,
         type: bookMimeType(localPath) ?? bookMimeType(format),
       );
-
       if (result.type != ResultType.done) {
         logger.e('Error while opening the file: ${result.message}');
         throw Exception('Error while opening: ${result.message}');
       }
-
       logger.i('Opened book successfully');
       return true;
     } catch (e) {
@@ -1227,32 +1182,15 @@ class BookDetailsRemoteDatasource {
     String format = 'epub',
   }) async {
     try {
-      String localPath = path;
-
-      if (path.startsWith('file://')) {
-        localPath = Uri.parse(path).toFilePath();
-      } else if (Platform.isAndroid && path.startsWith('content://')) {
-        final doc = await DocumentFile.fromUri(path);
-        if (doc == null || !doc.isFile) {
-          logger.e('Local file is not available: $path');
-          return false;
-        }
-        if (await openSafDocument(path, mimeType: bookMimeType(format))) {
-          return true;
-        }
-        final cachedFile = await doc.cache();
-        if (cachedFile == null) {
-          logger.e('Could not cache file for opening');
-          return false;
-        }
-        localPath = cachedFile.path;
+      final file = File(path);
+      if (!await file.exists()) {
+        logger.e('Local file is not available: $path');
+        return false;
       }
-
       final result = await OpenFile.open(
-        localPath,
-        type: bookMimeType(localPath) ?? bookMimeType(format),
+        file.path,
+        type: bookMimeType(file.path) ?? bookMimeType(format),
       );
-
       if (result.type != ResultType.done) {
         logger.e('Error while opening the file: ${result.message}');
         throw Exception('Error while opening: ${result.message}');
@@ -1471,27 +1409,14 @@ class BookDetailsRemoteDatasource {
         return lower.endsWith('.$lowerFormat');
       }
 
-      Uint8List bytes;
-
-      if (Platform.isAndroid &&
-          (path.startsWith('content://') || path.startsWith('file://'))) {
-        final doc = await DocumentFile.fromUri(path);
-        if (doc == null || !doc.isFile) return null;
-        if (!matchesFormat(doc.name)) {
-          logger.i('Local copy "${doc.name}" is not $format — will stream.');
-          return null;
-        }
-        bytes = await readDocumentBytes(doc);
-      } else {
-        final file = File(path);
-        if (!file.existsSync()) return null;
-        final name = file.path.split('/').last;
-        if (!matchesFormat(name)) {
-          logger.i('Local copy "$name" is not $format — will stream.');
-          return null;
-        }
-        bytes = await file.readAsBytes();
+      final file = File(path);
+      if (!await file.exists()) return null;
+      final name = file.uri.pathSegments.last;
+      if (!matchesFormat(name)) {
+        logger.i('Local copy "$name" is not $format — will stream.');
+        return null;
       }
+      final bytes = await file.readAsBytes();
 
       if (!_localBytesMatchFormat(lowerFormat, bytes)) {
         logger.i('Local copy at $path is not a valid $format — will stream.');

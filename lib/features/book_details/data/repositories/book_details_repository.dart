@@ -4,7 +4,6 @@ import 'package:calibre_web_companion/features/book_details/data/datasources/boo
 import 'package:calibre_web_companion/features/book_details/data/models/book_details_model.dart';
 import 'package:calibre_web_companion/features/book_view/data/models/book_view_model.dart';
 import 'package:calibre_web_companion/features/settings/data/models/download_schema.dart';
-import 'package:docman/docman.dart';
 import 'package:http/http.dart';
 import 'package:logger/logger.dart';
 
@@ -51,7 +50,7 @@ class BookDetailsRepository {
 
   Future<bool> openInReader(
     BookDetailsModel book,
-    DocumentFile? selectedDirectory,
+    String? selectedDirectory,
     DownloadSchema schema, {
     required String pathTemplate,
     Function(int)? progressCallback,
@@ -171,7 +170,7 @@ class BookDetailsRepository {
 
   Future<String> downloadBook(
     BookDetailsModel book,
-    DocumentFile selectedDirectory,
+    String selectedDirectory,
     DownloadSchema schema, {
     required String pathTemplate,
     String format = 'epub',

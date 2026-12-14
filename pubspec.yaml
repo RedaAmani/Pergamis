@@ -36,8 +36,6 @@ dependencies:
   shared_preferences:
   http:
   crypto:
-  provider:
-  fluttertoast:
   adaptive_theme:
   html:
   flutter_cache_manager:
@@ -47,21 +45,16 @@ dependencies:
   cached_network_image:
   intl:
   skeletonizer:
-  flutter_launcher_icons:
   package_info_plus:
   url_launcher:
   dynamic_color:
   open_file:
   flutter_inappwebview:
   flutter_bloc:
-  bloc:
   equatable:
   get_it:
-  image_picker:
-  barcode_scan2:
   path_provider:
   http_parser:
-  docman:
   flutter_rating:
   html_unescape:
   webdav_client:
@@ -71,10 +64,10 @@ dependencies:
   emoji_picker_flutter:
   connectivity_plus:
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   pdfx: ^2.11.0
 
 dev_dependencies:
+  flutter_launcher_icons:
   flutter_test:
     sdk: flutter
 
@@ -90,9 +83,6 @@ dev_dependencies:
 # EPUB3 nav.xhtml / missing files), which crashed the internal reader. The local
 # copy makes navigation/chapter parsing non-fatal so the reader falls back to
 # spine order. See packages/epubx/lib/src/readers/schema_reader.dart.
-  sqflite: any
-  path_provider_platform_interface: any
-  plugin_platform_interface: any
 dependency_overrides:
   epubx:
     path: packages/epubx

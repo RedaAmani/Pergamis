@@ -10,7 +10,7 @@ import 'package:calibre_web_companion/features/settings/bloc/settings_bloc.dart'
 import 'package:calibre_web_companion/features/settings/bloc/settings_state.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/shared/widgets/app_dialog_button.dart';
-import 'package:docman/docman.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -80,61 +80,51 @@ class SendToEreaderWidget extends StatelessWidget {
     );
   }
 
+  Future<String?> _selectDownloadDirectory(
+    BuildContext context,
+    AppLocalizations localizations,
+    SettingsState settingsState,
+  ) async {
+    final configuredPath = settingsState.defaultDownloadPath;
+
+    if (configuredPath.isNotEmpty &&
+        !configuredPath.startsWith('content://') &&
+        Directory(configuredPath).existsSync()) {
+      return configuredPath;
+    }
+
+    final selectedPath = await FilePicker.getDirectoryPath();
+
+    if (selectedPath == null || selectedPath.isEmpty) {
+      if (context.mounted) {
+        context.showSnackBar(localizations.noFolderWasSelected, isError: true);
+      }
+      return null;
+    }
+
+    return selectedPath;
+  }
+
   Future<void> _handleReadNow(
     BuildContext context,
     AppLocalizations localizations,
     SettingsState settingsState,
   ) async {
-    DocumentFile? selectedDirectory;
+    final selectedDirectory = await _selectDownloadDirectory(
+      context,
+      localizations,
+      settingsState,
+    );
 
-    if (Platform.isAndroid) {
-      if (settingsState.storeReadNowAndSendToEReaderOnDevice &&
-          settingsState.defaultDownloadPath.isEmpty) {
-        if (context.mounted) {
-          context.showSnackBar(
-            localizations.pleaseSetDefaultDownloadFolderFirst,
-            isError: true,
-          );
-        }
-        return;
-      }
+    if (selectedDirectory == null || !context.mounted) return;
 
-      if (settingsState.defaultDownloadPath.isEmpty) {
-        selectedDirectory = await DocMan.pick.directory();
-        if (selectedDirectory == null) {
-          if (context.mounted) {
-            context.showSnackBar(
-              localizations.noFolderWasSelected,
-              isError: true,
-            );
-          }
-          return;
-        }
-      } else {
-        final uri = settingsState.defaultDownloadPath;
-        selectedDirectory =
-            uri.isNotEmpty ? await DocumentFile.fromUri(uri) : null;
-        if (selectedDirectory == null || !selectedDirectory.isDirectory) {
-          if (context.mounted) {
-            context.showSnackBar(
-              localizations.noFolderWasSelected,
-              isError: true,
-            );
-          }
-          return;
-        }
-      }
-    }
-
-    if (context.mounted) {
-      context.read<BookDetailsBloc>().add(
-        OpenBookInReader(
-          selectedDirectory: selectedDirectory,
-          schema: settingsState.downloadSchema,
-          pathTemplate: settingsState.downloadPathTemplate,
-        ),
-      );
-    }
+    context.read<BookDetailsBloc>().add(
+      OpenBookInReader(
+        selectedDirectory: selectedDirectory,
+        schema: settingsState.downloadSchema,
+        pathTemplate: settingsState.downloadPathTemplate,
+      ),
+    );
   }
 
   void _showSendToReaderDialog(
@@ -468,46 +458,28 @@ class SendToEreaderWidget extends StatelessWidget {
     }
   }
 
-  void _sendToEReaderViaBrowser(
+  Future<void> _sendToEReaderViaBrowser(
     BuildContext context,
     AppLocalizations localizations,
     String code,
     bool isKindle,
   ) async {
     final settingsState = context.read<SettingsBloc>().state;
-    DocumentFile? selectedDirectory;
+    final storeOnDevice = settingsState.storeReadNowAndSendToEReaderOnDevice;
 
-    // "Store on device first" needs a SAF folder, which iOS doesn't have — there
-    // the bytes are streamed straight to the upload instead.
-    final storeOnDevice =
-        Platform.isAndroid &&
-        settingsState.storeReadNowAndSendToEReaderOnDevice;
+    String? selectedDirectory;
 
     if (storeOnDevice) {
-      final uri = settingsState.defaultDownloadPath;
-      if (uri.isEmpty) {
-        context.showSnackBar(
-          localizations.pleaseSetDefaultDownloadFolderFirst,
-          isError: true,
-        );
-        return;
-      }
+      selectedDirectory = await _selectDownloadDirectory(
+        context,
+        localizations,
+        settingsState,
+      );
 
-      selectedDirectory = await DocumentFile.fromUri(uri);
-      if (selectedDirectory == null || !selectedDirectory.isDirectory) {
-        if (context.mounted) {
-          context.showSnackBar(
-            localizations.noFolderWasSelected,
-            isError: true,
-          );
-        }
-        return;
-      }
+      if (selectedDirectory == null || !context.mounted) return;
     }
 
-    if (!context.mounted) {
-      return;
-    }
+    if (!context.mounted) return;
 
     _showTransferStatusDialog(context, localizations);
 

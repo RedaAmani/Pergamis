@@ -6,10 +6,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   connectivity_plus
   dynamic_color
   emoji_picker_flutter
-  file_selector_windows
   flutter_inappwebview_windows
   pdfx
-  screen_brightness_windows
   url_launcher_windows
 )
 
