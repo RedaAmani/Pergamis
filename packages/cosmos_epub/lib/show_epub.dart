@@ -88,8 +88,8 @@ class ShowEpubState extends State<ShowEpub> {
   final controller = ScrollController();
   Future<void> loadChapterFuture = Future.value(true);
   List<LocalChapterModel> chaptersList = [];
-  double _fontSizeProgress = 17.0;
-  double _fontSize = 17.0;
+  double _fontSizeProgress = 22.5;
+  double _fontSize = 22.5;
   TextDirection currentTextDirection = TextDirection.ltr;
 
   late EpubBook epubBook;
@@ -137,7 +137,10 @@ class ShowEpubState extends State<ShowEpub> {
     selectedFont = gs.read(libFont) ?? selectedFont;
     var themeId = gs.read(libTheme) ?? staticThemeId;
     updateTheme(themeId, isInit: true);
-    _fontSize = gs.read(libFontSize) ?? _fontSize;
+    final savedFontSize = gs.read(libFontSize);
+    _fontSize = savedFontSize is num
+        ? savedFontSize.toDouble().clamp(22.5, 37.5).toDouble()
+        : 22.5;
     _fontSizeProgress = _fontSize;
   }
 
@@ -459,7 +462,7 @@ class ShowEpubState extends State<ShowEpub> {
                                                               'cosmos_epub',
                                                           fontSize:
                                                               context.isTablet
-                                                                  ? 10.sp
+                                                                  ? 18.sp
                                                                   : 15.sp,
                                                           fontWeight:
                                                               selectedFont ==
@@ -490,8 +493,8 @@ class ShowEpubState extends State<ShowEpub> {
                                                   ? Colors.grey.withOpacity(0.8)
                                                   : Colors.blue,
                                               value: _fontSizeProgress,
-                                              min: 15.0,
-                                              max: 30.0,
+                                              min: 22.5,
+                                              max: 37.5,
                                               onChangeEnd: (double value) {
                                                 _fontSize = value;
 
@@ -862,7 +865,7 @@ class ShowEpubState extends State<ShowEpub> {
                       ],
                     ),
                     AnimatedContainer(
-                      height: showHeader ? 50.h : 0,
+                      height: showHeader ? 65.h : 0,
                       duration: const Duration(milliseconds: 100),
                       color: backColor,
                       child: Padding(
@@ -876,7 +879,7 @@ class ShowEpubState extends State<ShowEpub> {
                               textDirection: currentTextDirection,
                               style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 16.sp,
+                                  fontSize: 20.8.sp,
                                   color: fontColor),
                             ),
                             backgroundColor: backColor,
@@ -900,7 +903,7 @@ class ShowEpubState extends State<ShowEpub> {
                                   icon: Icon(
                                     Icons.menu,
                                     color: fontColor,
-                                    size: 20.h,
+                                    size: 26.h,
                                   ),
                                 ),
                               ],
@@ -919,7 +922,7 @@ class ShowEpubState extends State<ShowEpub> {
                                     color: _bookmarkOnCurrentPage != null
                                         ? widget.accentColor
                                         : fontColor,
-                                    size: 20.h,
+                                    size: 26.h,
                                   ),
                                 ),
                               InkWell(
@@ -932,7 +935,7 @@ class ShowEpubState extends State<ShowEpub> {
                                     child: Text(
                                       "Aa",
                                       style: TextStyle(
-                                          fontSize: 18.sp,
+                                          fontSize: 23.4.sp,
                                           color: fontColor,
                                           fontWeight: FontWeight.bold),
                                     ),

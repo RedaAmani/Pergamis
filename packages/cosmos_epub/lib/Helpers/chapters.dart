@@ -146,6 +146,8 @@ class ChaptersList extends StatelessWidget {
               labelColor: accentColor,
               unselectedLabelColor: fontColor,
               indicatorColor: accentColor,
+              labelStyle: TextStyle(fontSize: 21.sp),
+              unselectedLabelStyle: TextStyle(fontSize: 21.sp),
               tabs: [
                 Tab(text: bookmarkLabels.contents),
                 Tab(text: bookmarkLabels.bookmarks),
