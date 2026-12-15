@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'builders/builder.dart';
 
@@ -16,7 +18,8 @@ class PageFlipWidget extends StatefulWidget {
       this.initialIndex = 0,
       this.lastPage,
       this.isRightSwipe = false,
-      required this.onPageFlip})
+      required this.onPageFlip,
+      this.onTap})
       : assert(initialIndex < children.length,
             'initialIndex cannot be greater than children length'),
         super(key: key);
@@ -29,8 +32,10 @@ class PageFlipWidget extends StatefulWidget {
   final double cutoffForward;
   final double cutoffPrevious;
   final bool isRightSwipe;
+
   /// Called on page flip. [pageIndex] is the new page, [isForward] is swipe direction.
   Function(int pageIndex, {bool? isForward}) onPageFlip;
+  final VoidCallback? onTap;
 
   @override
   PageFlipWidgetState createState() => PageFlipWidgetState();
@@ -42,6 +47,8 @@ class PageFlipWidgetState extends State<PageFlipWidget>
   List<Widget> pages = [];
   final List<AnimationController> _controllers = [];
   bool? _isForward;
+  bool _isNavigating = false;
+  Offset? _mouseTapDown;
 
   @override
   void didUpdateWidget(PageFlipWidget oldWidget) {
@@ -194,6 +201,65 @@ class PageFlipWidgetState extends State<PageFlipWidget>
     currentPage.value = -1;
   }
 
+  Future<void> _navigateForward() async {
+    if (!mounted || _isNavigating) return;
+    _isNavigating = true;
+    try {
+      if (!_isLastPage) await nextPage();
+      if (mounted) widget.onPageFlip(pageNumber, isForward: true);
+    } finally {
+      _isNavigating = false;
+    }
+  }
+
+  Future<void> _navigateBackward() async {
+    if (!mounted || _isNavigating) return;
+    _isNavigating = true;
+    try {
+      if (!_isFirstPage) await previousPage();
+      if (mounted) widget.onPageFlip(pageNumber, isForward: false);
+    } finally {
+      _isNavigating = false;
+    }
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+
+    final key = event.logicalKey;
+
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.pageDown ||
+        key == LogicalKeyboardKey.space) {
+      _navigateForward();
+      return KeyEventResult.handled;
+    }
+
+    if (key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.pageUp ||
+        key == LogicalKeyboardKey.backspace) {
+      _navigateBackward();
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
+  }
+
+  void _handleMouseTap(Offset position, BoxConstraints dimens) {
+    final width = dimens.maxWidth;
+    if (width <= 0) return;
+
+    if (position.dx <= width * 0.2) {
+      _navigateBackward();
+    } else if (position.dx >= width * 0.8) {
+      _navigateForward();
+    } else {
+      widget.onTap?.call();
+    }
+  }
+
   Future nextPage() async {
     await _controllers[pageNumber].reverse();
     if (mounted) {
@@ -252,24 +318,46 @@ class PageFlipWidgetState extends State<PageFlipWidget>
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, dimens) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (details) {},
-        onTapUp: (details) {},
-        onPanDown: (details) {},
-        onPanEnd: (details) {},
-        onTapCancel: () {},
-        onHorizontalDragCancel: () => _isForward = null,
-        onHorizontalDragUpdate: (details) => _turnPage(details, dimens),
-        onHorizontalDragEnd: (details) => _onDragFinish(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            if (widget.lastPage != null) ...[
-              widget.lastPage!,
-            ],
-            if (pages.isNotEmpty) ...pages else ...[const SizedBox.shrink()],
-          ],
+      builder: (context, dimens) => Listener(
+        onPointerDown: (event) {
+          if (event.kind == PointerDeviceKind.mouse && event.buttons == 1) {
+            _mouseTapDown = event.localPosition;
+          } else {
+            _mouseTapDown = null;
+          }
+        },
+        onPointerUp: (event) {
+          if (event.kind != PointerDeviceKind.mouse) return;
+          final down = _mouseTapDown;
+          _mouseTapDown = null;
+          if (down != null && (event.localPosition - down).distance < 5) {
+            _handleMouseTap(event.localPosition, dimens);
+          }
+        },
+        onPointerCancel: (_) => _mouseTapDown = null,
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: _handleKeyEvent,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanDown: (details) {},
+            onPanEnd: (details) {},
+            onTapCancel: () {},
+            onHorizontalDragCancel: () => _isForward = null,
+            onHorizontalDragUpdate: (details) => _turnPage(details, dimens),
+            onHorizontalDragEnd: (details) => _onDragFinish(),
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                if (widget.lastPage != null) ...[
+                  widget.lastPage!,
+                ],
+                if (pages.isNotEmpty)
+                  ...pages
+                else ...[const SizedBox.shrink()],
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -588,8 +588,12 @@ class ShowEpubState extends State<ShowEpub> {
 
   @override
   Widget build(BuildContext context) {
-    ScreenUtil.init(context,
-        designSize: const Size(DESIGN_WIDTH, DESIGN_HEIGHT));
+    final screenSize = MediaQuery.sizeOf(context);
+    final designSize = screenSize.width >= 800
+        ? screenSize
+        : const Size(DESIGN_WIDTH, DESIGN_HEIGHT);
+
+    ScreenUtil.init(context, designSize: designSize);
 
     return WillPopScope(
         onWillPop: backPress,
