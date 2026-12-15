@@ -12,6 +12,7 @@ analyzer:
     - android/**
     - ios/**
     - windows/**
+    - linux/**
   errors:
     # CI analyzes with --fatal-infos, so everything enabled below blocks a merge.
     todo: ignore

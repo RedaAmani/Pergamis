@@ -884,11 +884,14 @@ class BookDetailsRemoteDatasource {
       logger.i(
         'Downloading book: ${book.title}, Format: $format, Schema: $schema, Directory: $selectedDirectory',
       );
-      final safeTitle = book.title.replaceAll(RegExp(r'[\\/:*?"<>|.]'), '');
-      final safeAuthor = book.authors.replaceAll(RegExp(r'[\\/:*?"<>|]'), '');
-      final safeAuthorSort = book.authorSort.replaceAll(
-        RegExp(r'[\\/:*?"<>|]'),
-        '',
+      final safeTitle = DownloadPathTemplate.sanitizeFileName(
+        book.title.replaceAll(RegExp(r'[\\/:*?"<>|.]'), ''),
+      );
+      final safeAuthor = DownloadPathTemplate.sanitizeFileName(
+        book.authors.replaceAll(RegExp(r'[\\/:*?"<>|]'), ''),
+      );
+      final safeAuthorSort = DownloadPathTemplate.sanitizeFileName(
+        book.authorSort.replaceAll(RegExp(r'[\\/:*?"<>|]'), ''),
       );
 
       final prefs = GetIt.instance<SharedPreferences>();
@@ -896,7 +899,8 @@ class BookDetailsRemoteDatasource {
       String toFileName(String value) =>
           nameOptions.asciiFileName ? transliterateToAscii(value) : value;
 
-      String fileName = '${toFileName(safeTitle)}.$format';
+      String fileName =
+          '${DownloadPathTemplate.sanitizeFileName(toFileName(safeTitle))}.$format';
       String legacyBaseName = safeTitle;
 
       final rootDirectory = Directory(selectedDirectory);
@@ -909,7 +913,9 @@ class BookDetailsRemoteDatasource {
       String? safeSeries;
 
       if (book.series.isNotEmpty) {
-        safeSeries = book.series.replaceAll(RegExp(r'[\\/:*?"<>|]'), '');
+        safeSeries = DownloadPathTemplate.sanitizeFileName(
+          book.series.replaceAll(RegExp(r'[\\/:*?"<>|]'), ''),
+        );
       }
 
       switch (schema) {
@@ -1010,7 +1016,9 @@ class BookDetailsRemoteDatasource {
           bookId,
           format,
         );
-        if (remembered != null) fileName = remembered;
+        if (remembered != null) {
+          fileName = DownloadPathTemplate.sanitizeFileName(remembered);
+        }
       }
 
       var destinationFile = File(path.join(targetDir.path, fileName));
@@ -1380,9 +1388,12 @@ class BookDetailsRemoteDatasource {
       safeTitle.isEmpty ? 'book' : safeTitle,
       if (safeAuthors.isNotEmpty) safeAuthors,
     ].join(' - ');
-    final fileName =
-        '${baseName.length > 150 ? baseName.substring(0, 150).trim() : baseName}'
-        '.$format';
+    final truncatedBaseName =
+        baseName.length > 150 ? baseName.substring(0, 150).trim() : baseName;
+    final safeBaseName = DownloadPathTemplate.sanitizeFileName(
+      truncatedBaseName,
+    );
+    final fileName = '${safeBaseName.isEmpty ? 'book' : safeBaseName}.$format';
     final file = File('${dir.path}/$fileName');
     try {
       await _writeStreamToFile(response, file, progressCallback);

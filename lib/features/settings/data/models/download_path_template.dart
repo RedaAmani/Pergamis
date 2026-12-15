@@ -29,6 +29,10 @@ class DownloadPathTemplate {
   static final RegExp _illegalChars = RegExp(r'[\\/:*?"<>|\x00-\x1f]');
   static final RegExp _placeholder = RegExp(r'\{([^{}]*)\}');
   static final RegExp _multipleSpaces = RegExp(r'\s+');
+  static final RegExp _windowsReservedName = RegExp(
+    r'^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])$',
+    caseSensitive: false,
+  );
   static final RegExp _customFieldNoise = RegExp(r'[^a-z0-9_]');
 
   /// Subset of the python format spec calibre supports:
@@ -231,6 +235,18 @@ class DownloadPathTemplate {
     if (result.length > maxSegmentLength) {
       result = result.substring(0, maxSegmentLength).trimRight();
     }
+
+    // Windows reserves device names, even when followed by an extension.
+    final extensionIndex = result.indexOf('.');
+    final baseName =
+        (extensionIndex < 0 ? result : result.substring(0, extensionIndex))
+            .trimRight();
+    if (_windowsReservedName.hasMatch(baseName)) {
+      final extension =
+          extensionIndex < 0 ? '' : result.substring(extensionIndex);
+      result = '${baseName}_$extension';
+    }
+
     return result;
   }
 

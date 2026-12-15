@@ -210,6 +210,28 @@ void main() {
       expect(legacy('Vol. 1 - Dr. No'), 'Vol_1_-_Dr_No');
     });
 
+    test('protects Windows reserved names in every path segment', () {
+      expect(
+        resolve('{author}/{title}', {'author': 'CON', 'title': 'AUX.txt'}),
+        ['CON_', 'AUX_.txt'],
+      );
+    });
+
+    test('protects numbered and superscript Windows device names', () {
+      expect(DownloadPathTemplate.sanitizeFileName('COM1.epub'), 'COM1_.epub');
+      expect(DownloadPathTemplate.sanitizeFileName('LPT9'), 'LPT9_');
+      expect(DownloadPathTemplate.sanitizeFileName('COM¹.txt'), 'COM¹_.txt');
+      expect(DownloadPathTemplate.sanitizeFileName('nul.pdf'), 'nul_.pdf');
+    });
+
+    test('does not alter ordinary names containing reserved-name prefixes', () {
+      expect(
+        DownloadPathTemplate.sanitizeFileName('CONan Doyle.epub'),
+        'CONan Doyle.epub',
+      );
+      expect(DownloadPathTemplate.sanitizeFileName('COM10.epub'), 'COM10.epub');
+    });
+
     test('preview keeps the extension detectable', () {
       expect(
         DownloadPathTemplate.preview('{author}/{title:.7}.{id}'),

@@ -81,7 +81,7 @@ class _OfflineLibraryPageState extends State<OfflineLibraryPage> {
     } catch (_) {
       name = path;
     }
-    name = name.split('/').last;
+    name = name.split(RegExp(r'[/\\]')).last;
     final dot = name.lastIndexOf('.');
     final format = dot >= 0 ? name.substring(dot + 1).toLowerCase() : 'epub';
     var title = dot >= 0 ? name.substring(0, dot) : name;
