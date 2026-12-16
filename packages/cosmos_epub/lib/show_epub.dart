@@ -139,7 +139,7 @@ class ShowEpubState extends State<ShowEpub> {
     updateTheme(themeId, isInit: true);
     final savedFontSize = gs.read(libFontSize);
     _fontSize = savedFontSize is num
-        ? savedFontSize.toDouble().clamp(22.5, 37.5).toDouble()
+        ? savedFontSize.toDouble().clamp(18.0, 64.0).toDouble()
         : 22.5;
     _fontSizeProgress = _fontSize;
   }
@@ -493,8 +493,8 @@ class ShowEpubState extends State<ShowEpub> {
                                                   ? Colors.grey.withOpacity(0.8)
                                                   : Colors.blue,
                                               value: _fontSizeProgress,
-                                              min: 22.5,
-                                              max: 37.5,
+                                              min: 18.0,
+                                              max: 64.0,
                                               onChangeEnd: (double value) {
                                                 _fontSize = value;
 
