@@ -15,26 +15,23 @@ class BookViewModeSelector extends StatelessWidget {
       buildWhen:
           (previous, current) =>
               previous.isListView != current.isListView ||
-              previous.columnCount != current.columnCount ||
               previous.showCoverDetails != current.showCoverDetails,
       builder: (context, state) {
         final scheme = Theme.of(context).colorScheme;
-        return PopupMenuButton<dynamic>(
+        return PopupMenuButton<String>(
           icon: Icon(
             state.isListView
                 ? Icons.view_list_rounded
                 : Icons.grid_view_rounded,
           ),
           tooltip: localizations.columnsCount,
-          onSelected: (dynamic value) {
+          onSelected: (String value) {
             if (value == 'list') {
               context.read<BookViewBloc>().add(const SetViewMode(true));
             } else if (value == 'details') {
               context.read<BookViewBloc>().add(
                 SetShowCoverDetails(!state.showCoverDetails),
               );
-            } else if (value is int) {
-              context.read<BookViewBloc>().add(ChangeColumnCount(value));
             }
           },
           itemBuilder:
@@ -52,32 +49,6 @@ class BookViewModeSelector extends StatelessWidget {
                     ],
                   ),
                 ),
-                const PopupMenuDivider(),
-                for (int i = 1; i <= 5; i++)
-                  PopupMenuItem<int>(
-                    value: i,
-                    child: Row(
-                      children: [
-                        Icon(
-                          i == 1
-                              ? Icons.looks_one
-                              : i == 2
-                              ? Icons.looks_two
-                              : i == 3
-                              ? Icons.looks_3
-                              : i == 4
-                              ? Icons.looks_4
-                              : Icons.looks_5,
-                          color:
-                              !state.isListView && state.columnCount == i
-                                  ? scheme.primary
-                                  : null,
-                        ),
-                        const SizedBox(width: 8),
-                        Text('$i ${localizations.columns}'),
-                      ],
-                    ),
-                  ),
                 const PopupMenuDivider(),
                 CheckedPopupMenuItem(
                   value: 'details',

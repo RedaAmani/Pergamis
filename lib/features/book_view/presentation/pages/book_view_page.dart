@@ -36,6 +36,26 @@ class _BookViewPageState extends State<BookViewPage> {
   final ScrollController _scrollController = ScrollController();
   bool _isUploadSheetShown = false;
 
+  int _columnCountForWidth(double width) {
+    const horizontalPadding = 16.0;
+    const spacing = 16.0;
+    const minTileWidth = 150.0;
+
+    final availableWidth = width - horizontalPadding * 2;
+    final count =
+        ((availableWidth + spacing) / (minTileWidth + spacing)).floor();
+
+    return count.clamp(3, 11).toInt();
+  }
+
+  Widget _buildResponsiveGrid(Widget Function(int) builder) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return builder(_columnCountForWidth(constraints.maxWidth));
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -212,50 +232,54 @@ class _BookViewPageState extends State<BookViewPage> {
                   );
                 },
               )
-              : GridView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16.0),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: state.columnCount,
-                  childAspectRatio: state.columnCount <= 2 ? 0.7 : 0.9,
-                  crossAxisSpacing: 16.0,
-                  mainAxisSpacing: 16.0,
-                ),
-                itemCount:
-                    state.hasMoreBooks
-                        ? state.books.length + 1
-                        : state.books.length,
-                itemBuilder: (context, index) {
-                  if (index == state.books.length) {
-                    return const BookCardSkeleton();
-                  }
-                  final book = state.books[index];
-                  return BookCard(
-                    bookId: book.id.toString(),
-                    title: book.title,
-                    authors: book.authors,
-                    coverUrl: book.coverUrl,
-                    readStatus: book.readStatus,
-                    topLeftBadge: book.seriesBadge,
-                    showDetails: state.showCoverDetails,
-                    onTap: () async {
-                      final changed = await Navigator.of(context).push<bool>(
-                        AppTransitions.createSlideRoute(
-                          BookDetailsPage(
-                            bookViewModel: book,
-                            bookUuid: book.uuid,
+              : _buildResponsiveGrid(
+                (columnCount) => GridView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16.0),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columnCount,
+                    childAspectRatio: 0.9,
+                    crossAxisSpacing: 16.0,
+                    mainAxisSpacing: 16.0,
+                  ),
+                  itemCount:
+                      state.hasMoreBooks
+                          ? state.books.length + 1
+                          : state.books.length,
+                  itemBuilder: (context, index) {
+                    if (index == state.books.length) {
+                      return const BookCardSkeleton();
+                    }
+                    final book = state.books[index];
+                    return BookCard(
+                      bookId: book.id.toString(),
+                      title: book.title,
+                      authors: book.authors,
+                      coverUrl: book.coverUrl,
+                      readStatus: book.readStatus,
+                      topLeftBadge: book.seriesBadge,
+                      showDetails: state.showCoverDetails,
+                      onTap: () async {
+                        final changed = await Navigator.of(context).push<bool>(
+                          AppTransitions.createSlideRoute(
+                            BookDetailsPage(
+                              bookViewModel: book,
+                              bookUuid: book.uuid,
+                            ),
                           ),
-                        ),
-                      );
+                        );
 
-                      if (!context.mounted) return;
+                        if (!context.mounted) return;
 
-                      if (changed == true) {
-                        context.read<BookViewBloc>().add(const RefreshBooks());
-                      }
-                    },
-                  );
-                },
+                        if (changed == true) {
+                          context.read<BookViewBloc>().add(
+                            const RefreshBooks(),
+                          );
+                        }
+                      },
+                    );
+                  },
+                ),
               ),
     );
   }
@@ -271,20 +295,20 @@ class _BookViewPageState extends State<BookViewPage> {
   }
 
   Widget _buildBookGridSkeletons(BookViewState state) {
-    final aspectRatio = state.columnCount <= 2 ? 0.7 : 0.9;
-
-    return GridView.builder(
-      padding: const EdgeInsets.all(16.0),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: state.columnCount,
-        childAspectRatio: aspectRatio,
-        crossAxisSpacing: 16.0,
-        mainAxisSpacing: 16.0,
+    return _buildResponsiveGrid(
+      (columnCount) => GridView.builder(
+        padding: const EdgeInsets.all(16.0),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columnCount,
+          childAspectRatio: 0.9,
+          crossAxisSpacing: 16.0,
+          mainAxisSpacing: 16.0,
+        ),
+        itemCount: 10,
+        itemBuilder: (context, index) {
+          return const BookCardSkeleton();
+        },
       ),
-      itemCount: 10,
-      itemBuilder: (context, index) {
-        return const BookCardSkeleton();
-      },
     );
   }
 
@@ -342,24 +366,26 @@ class _BookViewPageState extends State<BookViewPage> {
                   );
                 },
               )
-              : GridView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16.0),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: state.columnCount,
-                  childAspectRatio: state.columnCount <= 2 ? 0.7 : 0.9,
-                  crossAxisSpacing: 16.0,
-                  mainAxisSpacing: 16.0,
+              : _buildResponsiveGrid(
+                (columnCount) => GridView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16.0),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columnCount,
+                    childAspectRatio: 0.9,
+                    crossAxisSpacing: 16.0,
+                    mainAxisSpacing: 16.0,
+                  ),
+                  itemCount: folders.length,
+                  itemBuilder: (context, index) {
+                    final entry = folders[index];
+                    return SeriesFolderCard(
+                      seriesName: entry.key,
+                      books: entry.value,
+                      onTap: () => _openSeriesDetail(context, entry),
+                    );
+                  },
                 ),
-                itemCount: folders.length,
-                itemBuilder: (context, index) {
-                  final entry = folders[index];
-                  return SeriesFolderCard(
-                    seriesName: entry.key,
-                    books: entry.value,
-                    onTap: () => _openSeriesDetail(context, entry),
-                  );
-                },
               ),
     );
   }
