@@ -75,7 +75,7 @@ class PageFlipWidgetState extends State<PageFlipWidget>
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
     for (var c in _controllers) {
       c.dispose();
     }
@@ -85,7 +85,7 @@ class PageFlipWidgetState extends State<PageFlipWidget>
   @override
   void initState() {
     super.initState();
-    HardwareKeyboard.instance.addHandler(_handleHardwareKey);
+    FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKeyEvent);
     imageData = {};
     currentPage = ValueNotifier(-1);
     currentWidget = ValueNotifier(Container());
@@ -241,9 +241,9 @@ class PageFlipWidgetState extends State<PageFlipWidget>
     }
   }
 
-  bool _handleHardwareKey(KeyEvent event) {
+  KeyEventResult _handleEarlyKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return false;
+      return KeyEventResult.ignored;
     }
 
     final key = event.logicalKey;
@@ -252,22 +252,22 @@ class PageFlipWidgetState extends State<PageFlipWidget>
         key == LogicalKeyboardKey.pageDown ||
         key == LogicalKeyboardKey.space) {
       _navigateForward();
-      return true;
+      return KeyEventResult.handled;
     }
 
     if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.pageUp ||
         key == LogicalKeyboardKey.backspace) {
       _navigateBackward();
-      return true;
+      return KeyEventResult.handled;
     }
 
     if (key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.arrowDown) {
-      return true;
+      return KeyEventResult.handled;
     }
 
-    return false;
+    return KeyEventResult.ignored;
   }
 
   void _handleMouseTap(Offset position, BoxConstraints dimens) {
