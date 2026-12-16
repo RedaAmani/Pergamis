@@ -24,10 +24,10 @@ class BookViewModeSelector extends StatelessWidget {
                 ? Icons.view_list_rounded
                 : Icons.grid_view_rounded,
           ),
-          tooltip: localizations.columnsCount,
+          tooltip: localizations.appearance,
           onSelected: (String value) {
-            if (value == 'list') {
-              context.read<BookViewBloc>().add(const SetViewMode(true));
+            if (value == 'toggle') {
+              context.read<BookViewBloc>().add(SetViewMode(!state.isListView));
             } else if (value == 'details') {
               context.read<BookViewBloc>().add(
                 SetShowCoverDetails(!state.showCoverDetails),
@@ -37,15 +37,21 @@ class BookViewModeSelector extends StatelessWidget {
           itemBuilder:
               (context) => [
                 PopupMenuItem(
-                  value: 'list',
+                  value: 'toggle',
                   child: Row(
                     children: [
                       Icon(
-                        Icons.view_list,
-                        color: state.isListView ? scheme.primary : null,
+                        state.isListView
+                            ? Icons.grid_view_rounded
+                            : Icons.view_list_rounded,
+                        color: scheme.primary,
                       ),
                       const SizedBox(width: 8),
-                      Text(localizations.listView),
+                      Text(
+                        state.isListView
+                            ? localizations.columns
+                            : localizations.listView,
+                      ),
                     ],
                   ),
                 ),
