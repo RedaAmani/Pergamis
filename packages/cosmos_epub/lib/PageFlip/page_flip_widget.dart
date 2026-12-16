@@ -75,6 +75,7 @@ class PageFlipWidgetState extends State<PageFlipWidget>
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     for (var c in _controllers) {
       c.dispose();
     }
@@ -84,6 +85,7 @@ class PageFlipWidgetState extends State<PageFlipWidget>
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_handleHardwareKey);
     imageData = {};
     currentPage = ValueNotifier(-1);
     currentWidget = ValueNotifier(Container());
@@ -239,9 +241,9 @@ class PageFlipWidgetState extends State<PageFlipWidget>
     }
   }
 
-  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+  bool _handleHardwareKey(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
+      return false;
     }
 
     final key = event.logicalKey;
@@ -250,17 +252,22 @@ class PageFlipWidgetState extends State<PageFlipWidget>
         key == LogicalKeyboardKey.pageDown ||
         key == LogicalKeyboardKey.space) {
       _navigateForward();
-      return KeyEventResult.handled;
+      return true;
     }
 
     if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.pageUp ||
         key == LogicalKeyboardKey.backspace) {
       _navigateBackward();
-      return KeyEventResult.handled;
+      return true;
     }
 
-    return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowDown) {
+      return true;
+    }
+
+    return false;
   }
 
   void _handleMouseTap(Offset position, BoxConstraints dimens) {
@@ -351,10 +358,7 @@ class PageFlipWidgetState extends State<PageFlipWidget>
           }
         },
         onPointerCancel: (_) => _mouseTapDown = null,
-        child: Focus(
-          autofocus: true,
-          onKeyEvent: _handleKeyEvent,
-          child: GestureDetector(
+        child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onPanDown: (details) {},
             onPanEnd: (details) {},
@@ -373,7 +377,6 @@ class PageFlipWidgetState extends State<PageFlipWidget>
                 else ...[const SizedBox.shrink()],
               ],
             ),
-          ),
         ),
       ),
     );
