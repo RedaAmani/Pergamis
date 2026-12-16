@@ -205,7 +205,15 @@ class PageFlipWidgetState extends State<PageFlipWidget>
     if (!mounted || _isNavigating) return;
     _isNavigating = true;
     try {
-      if (!_isLastPage) await nextPage();
+      if (!_isLastPage) {
+        currentPage.value = pageNumber;
+        currentWidget.value = Container();
+        try {
+          await nextPage();
+        } finally {
+          if (mounted) currentPage.value = -1;
+        }
+      }
       if (mounted) widget.onPageFlip(pageNumber, isForward: true);
     } finally {
       _isNavigating = false;
@@ -216,7 +224,15 @@ class PageFlipWidgetState extends State<PageFlipWidget>
     if (!mounted || _isNavigating) return;
     _isNavigating = true;
     try {
-      if (!_isFirstPage) await previousPage();
+      if (!_isFirstPage) {
+        currentPage.value = pageNumber;
+        currentWidget.value = Container();
+        try {
+          await previousPage();
+        } finally {
+          if (mounted) currentPage.value = -1;
+        }
+      }
       if (mounted) widget.onPageFlip(pageNumber, isForward: false);
     } finally {
       _isNavigating = false;
