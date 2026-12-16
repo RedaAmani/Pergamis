@@ -251,6 +251,7 @@ class _PagingWidgetState extends State<PagingWidget> {
 
     final pageHtmls = List<String>.unmodifiable(_pageHtmls);
     final initialIndex = _resolveInitialIndex(pageHtmlCount);
+    _currentPageIndex = initialIndex;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.onPaginated?.call(pageHtmls, initialIndex);
@@ -311,6 +312,7 @@ class _PagingWidgetState extends State<PagingWidget> {
                                   _resolveInitialIndex(_pageHtmls.length),
                               onTap: widget.onTextTap,
                               onPageFlip: (pageIndex, {bool? isForward}) {
+                                final previousPageIndex = _currentPageIndex;
                                 _currentPageIndex = pageIndex;
                                 widget.onPageFlip(pageIndex, pages.length);
                                 // Forward on last page → onLastPage
@@ -320,7 +322,8 @@ class _PagingWidgetState extends State<PagingWidget> {
                                 }
                                 // Backward on first page → onFirstPage
                                 if (isForward == false &&
-                                    _currentPageIndex == 0) {
+                                    pageIndex == 0 &&
+                                    previousPageIndex == 0) {
                                   widget.onFirstPageBack
                                       ?.call(pageIndex, pages.length);
                                 }
