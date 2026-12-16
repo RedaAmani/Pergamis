@@ -102,12 +102,12 @@ class ShowEpubState extends State<ShowEpub> {
   bool showHeader = true;
   bool isLastPage = false;
   int lastSwipe = 0;
-  int prevSwipe = 0;
   bool showPrevious = false;
   bool showNext = false;
   bool _startPercentageApplied = false;
   List<int> _chapterWeights = [];
   double? _startPageFraction;
+  bool _openPreviousChapterAtEnd = false;
   var dropDownFontItems;
   List<EpubBookmark> _bookmarks = [];
   List<String> _pageHtmls = [];
@@ -563,7 +563,6 @@ class ShowEpubState extends State<ShowEpub> {
 
   _resetSwipeState() {
     lastSwipe = 0;
-    prevSwipe = 0;
     isLastPage = false;
   }
 
@@ -580,11 +579,12 @@ class ShowEpubState extends State<ShowEpub> {
 
   prevChapter() async {
     _resetSwipeState();
-    await bookProgress.setCurrentPageIndex(bookId, 0);
+    final index =
+        bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
 
-    var index = bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
-
-    if (index != 0) {
+    if (index > 0) {
+      _startPageFraction = null;
+      _openPreviousChapterAtEnd = true;
       reLoadChapter(index: index - 1);
     }
   }
@@ -654,10 +654,13 @@ class ShowEpubState extends State<ShowEpub> {
                                           accentColor: widget.accentColor,
                                           backgroundColor: backColor,
                                           lastWidget: null,
-                                          starterPageIndex: bookProgress
-                                                  .getBookProgress(bookId)
-                                                  .currentPageIndex ??
-                                              0,
+                                          starterPageIndex:
+                                              _openPreviousChapterAtEnd
+                                                  ? -1
+                                                  : bookProgress
+                                                          .getBookProgress(bookId)
+                                                          .currentPageIndex ??
+                                                      0,
                                           starterPageFraction:
                                               _startPageFraction,
                                           style: TextStyle(
@@ -678,6 +681,11 @@ class ShowEpubState extends State<ShowEpub> {
                                           },
                                           onPaginated:
                                               (pageHtmls, initialIndex) {
+                                            if (_openPreviousChapterAtEnd) {
+                                              _openPreviousChapterAtEnd = false;
+                                              bookProgress.setCurrentPageIndex(
+                                                  bookId, initialIndex);
+                                            }
                                             setState(() {
                                               _pageHtmls = pageHtmls;
                                               _currentPage = initialIndex;
@@ -716,10 +724,6 @@ class ShowEpubState extends State<ShowEpub> {
                                             if (currentPage != totalPages - 1) {
                                               lastSwipe = 0;
                                             }
-                                            if (currentPage != 0) {
-                                              prevSwipe = 0;
-                                            }
-
                                             isLastPage = false;
                                             updateUI();
                                           },
@@ -742,14 +746,7 @@ class ShowEpubState extends State<ShowEpub> {
                                             updateUI();
                                           },
                                           onFirstPageBack: (index, totalPages) {
-                                            if (totalPages <= 1) {
-                                              prevChapter();
-                                            } else {
-                                              prevSwipe++;
-                                              if (prevSwipe > 1) {
-                                                prevChapter();
-                                              }
-                                            }
+                                            prevChapter();
                                           },
                                           chapterTitle:
                                               chaptersList[currentChapterIndex]

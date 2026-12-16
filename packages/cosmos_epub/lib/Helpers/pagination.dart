@@ -275,6 +275,7 @@ class _PagingWidgetState extends State<PagingWidget> {
     if (fraction != null) return pageIndexForFraction(fraction, pageCount);
 
     final start = widget.starterPageIndex;
+    if (start == -1) return pageCount - 1;
     return start > 0 && start < pageCount ? start : 0;
   }
 
