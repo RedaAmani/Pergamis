@@ -54,6 +54,19 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_default_size(window, 1280, 720);
 
+  g_autofree gchar* executable_path = g_file_read_link("/proc/self/exe", nullptr);
+  g_autofree gchar* executable_dir = executable_path
+      ? g_path_get_dirname(executable_path)
+      : nullptr;
+  g_autofree gchar* icon_path = executable_dir
+      ? g_build_filename(executable_dir, "data", "flutter_assets",
+                         "assets", "icon.png", nullptr)
+      : nullptr;
+
+  if (icon_path != nullptr) {
+    gtk_window_set_icon_from_file(window, icon_path, nullptr);
+  }
+
   GdkGeometry min_size = {};
   min_size.min_width = 550;
   gtk_window_set_geometry_hints(window, nullptr, &min_size, GDK_HINT_MIN_SIZE);
