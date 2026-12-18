@@ -38,29 +38,6 @@ jobs:
       - name: Build Linux Release
         run: flutter build linux --release
 
-      - name: Validate Linux desktop integration
-        run: |
-          bash -n linux/packaging/install.sh linux/packaging/uninstall.sh linux/packaging/build-deb.sh
-          bundle="build/linux/x64/release/bundle"
-          app_id="io.github.redaamani.pergamis"
-
-          test -x "$bundle/pergamis"
-          test -f "$bundle/share/icons/hicolor/512x512/apps/$app_id.png"
-
-          temp_home="$(mktemp -d)"
-          trap 'rm -rf "$temp_home"' EXIT
-
-          HOME="$temp_home" XDG_DATA_HOME="$temp_home/.local/share" "$bundle/install.sh"
-
-          desktop-file-validate "$temp_home/.local/share/applications/$app_id.desktop"
-          test -f "$temp_home/.local/share/icons/hicolor/512x512/apps/$app_id.png"
-
-          HOME="$temp_home" XDG_DATA_HOME="$temp_home/.local/share" \
-            "$temp_home/.local/opt/pergamis/uninstall.sh"
-          test ! -e "$temp_home/.local/opt/pergamis"
-          test ! -e "$temp_home/.local/share/applications/$app_id.desktop"
-          test ! -e "$temp_home/.local/share/icons/hicolor/512x512/apps/$app_id.png"
-
       - name: Build Debian Package
         run: |
           bash linux/packaging/build-deb.sh build/linux/x64/release/bundle "$RUNNER_TEMP"

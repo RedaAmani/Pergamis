@@ -127,13 +127,6 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
     COMPONENT Runtime)
 endif()
 
-# Pergamis desktop integration.
-install(PROGRAMS
-  "${CMAKE_CURRENT_SOURCE_DIR}/packaging/install.sh"
-  "${CMAKE_CURRENT_SOURCE_DIR}/packaging/uninstall.sh"
-  DESTINATION "${CMAKE_INSTALL_PREFIX}"
-  COMPONENT Runtime)
-
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../docs/icon/icon.png"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/share/icons/hicolor/512x512/apps"
   RENAME "${APPLICATION_ID}.png"
