@@ -10,7 +10,11 @@ ICONS_DIR="$DATA_HOME/icons/hicolor/512x512/apps"
 
 SOURCE_ICON="$SOURCE_DIR/share/icons/hicolor/512x512/apps/$APP_ID.png"
 
-if [[ ! -x "$SOURCE_DIR/pergamis" || ! -f "$SOURCE_ICON" ]]; then
+if [[ ! -x "$SOURCE_DIR/pergamis" ||
+      ! -d "$SOURCE_DIR/data" ||
+      ! -d "$SOURCE_DIR/lib" ||
+      ! -d "$SOURCE_DIR/share" ||
+      ! -f "$SOURCE_ICON" ]]; then
   echo "Erreur : bundle Pergamis incomplet." >&2
   exit 1
 fi
@@ -24,15 +28,15 @@ mkdir -p "$(dirname "$INSTALL_DIR")"
 
 if [[ "$SOURCE_DIR" != "$INSTALL_DIR" ]]; then
   mkdir -p "$INSTALL_DIR"
-  cp -a "$SOURCE_DIR/." "$INSTALL_DIR/"
+  cp -a "$SOURCE_DIR/pergamis" "$SOURCE_DIR/data" \
+        "$SOURCE_DIR/lib" "$SOURCE_DIR/share" "$INSTALL_DIR/"
 fi
 
 chmod +x "$INSTALL_DIR/pergamis"
 
 mkdir -p "$APPLICATIONS_DIR" "$ICONS_DIR"
 
-cp "$INSTALL_DIR/share/icons/hicolor/512x512/apps/$APP_ID.png" \
-   "$ICONS_DIR/$APP_ID.png"
+cp "$SOURCE_ICON" "$ICONS_DIR/$APP_ID.png"
 
 python3 - "$APP_ID" "$INSTALL_DIR/pergamis" \
   "$APPLICATIONS_DIR/$APP_ID.desktop" <<'PYTHON'
@@ -48,7 +52,8 @@ def quote_exec(value):
         for char in value
     ) + '"'
 
-binary = quote_exec(str(Path(executable).resolve()))
+binary_path = str(Path(executable).resolve())
+binary = quote_exec(binary_path)
 
 content = f"""[Desktop Entry]
 Version=1.0
@@ -56,7 +61,7 @@ Type=Application
 Name=Pergamis
 Comment=Browse and manage your Calibre-Web library
 Exec={binary}
-TryExec={binary}
+TryExec={binary_path}
 Icon={app_id}
 Terminal=false
 Categories=Office;
