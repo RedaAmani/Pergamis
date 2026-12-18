@@ -23,7 +23,7 @@ jobs:
       - name: Install Linux Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev desktop-file-utils
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev desktop-file-utils dpkg-dev binutils
 
       - name: Check GLib Version
         run: |
@@ -40,7 +40,7 @@ jobs:
 
       - name: Validate Linux desktop integration
         run: |
-          bash -n linux/packaging/install.sh linux/packaging/uninstall.sh
+          bash -n linux/packaging/install.sh linux/packaging/uninstall.sh linux/packaging/build-deb.sh
           bundle="build/linux/x64/release/bundle"
           app_id="io.github.redaamani.pergamis"
 
@@ -61,14 +61,50 @@ jobs:
           test ! -e "$temp_home/.local/share/applications/$app_id.desktop"
           test ! -e "$temp_home/.local/share/icons/hicolor/512x512/apps/$app_id.png"
 
+      - name: Build Debian Package
+        run: |
+          bash linux/packaging/build-deb.sh build/linux/x64/release/bundle "$RUNNER_TEMP"
+          test -s "$RUNNER_TEMP/pergamis-linux-amd64.deb"
+
+      - name: Validate Debian Package
+        run: |
+          deb="$RUNNER_TEMP/pergamis-linux-amd64.deb"
+          app_id="io.github.redaamani.pergamis"
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+
+          dpkg-deb --info "$deb"
+          dpkg-deb --extract "$deb" "$temp_dir"
+          desktop-file-validate "$temp_dir/usr/share/applications/$app_id.desktop"
+          test -x "$temp_dir/opt/pergamis/pergamis"
+          test -x "$temp_dir/usr/bin/pergamis-uninstall"
+          test -f "$temp_dir/usr/share/icons/hicolor/512x512/apps/$app_id.png"
+
+          sudo apt-get install -y "$deb"
+
+          dpkg -S "/usr/share/applications/$app_id.desktop" | grep -F "pergamis:"
+          command -v pergamis-uninstall
+          test -x /opt/pergamis/pergamis
+          test -f "/usr/share/icons/hicolor/512x512/apps/$app_id.png"
+
+          sudo apt-get remove -y pergamis
+
+          test ! -e /opt/pergamis
+          test ! -e "/usr/share/applications/$app_id.desktop"
+          test ! -e "/usr/share/icons/hicolor/512x512/apps/$app_id.png"
+          test ! -e /usr/bin/pergamis-uninstall
+
       - name: Package Linux Release
         run: |
           tar -czf "$RUNNER_TEMP/pergamis-linux-x64.tar.gz" -C build/linux/x64/release/bundle .
           ls -lh "$RUNNER_TEMP/pergamis-linux-x64.tar.gz"
+          ls -lh "$RUNNER_TEMP/pergamis-linux-amd64.deb"
 
-      - name: Upload Linux Release
+      - name: Upload Linux Releases
         uses: actions/upload-artifact@v4
         with:
           name: pergamis-linux-x64
-          path: ${{ runner.temp }}/pergamis-linux-x64.tar.gz
+          path: |
+            ${{ runner.temp }}/pergamis-linux-x64.tar.gz
+            ${{ runner.temp }}/pergamis-linux-amd64.deb
           retention-days: 14

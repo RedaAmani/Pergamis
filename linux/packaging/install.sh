@@ -14,6 +14,7 @@ if [[ ! -x "$SOURCE_DIR/pergamis" ||
       ! -d "$SOURCE_DIR/data" ||
       ! -d "$SOURCE_DIR/lib" ||
       ! -d "$SOURCE_DIR/share" ||
+      ! -x "$SOURCE_DIR/uninstall.sh" ||
       ! -f "$SOURCE_ICON" ]]; then
   echo "Erreur : bundle Pergamis incomplet." >&2
   exit 1
@@ -29,10 +30,11 @@ mkdir -p "$(dirname "$INSTALL_DIR")"
 if [[ "$SOURCE_DIR" != "$INSTALL_DIR" ]]; then
   mkdir -p "$INSTALL_DIR"
   cp -a "$SOURCE_DIR/pergamis" "$SOURCE_DIR/data" \
-        "$SOURCE_DIR/lib" "$SOURCE_DIR/share" "$INSTALL_DIR/"
+        "$SOURCE_DIR/lib" "$SOURCE_DIR/share" \
+        "$SOURCE_DIR/uninstall.sh" "$INSTALL_DIR/"
 fi
 
-chmod +x "$INSTALL_DIR/pergamis"
+chmod +x "$INSTALL_DIR/pergamis" "$INSTALL_DIR/uninstall.sh"
 
 mkdir -p "$APPLICATIONS_DIR" "$ICONS_DIR"
 
