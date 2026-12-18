@@ -158,13 +158,6 @@ class SetStoreReadNowAndSendToEReaderOnDevice extends SettingsEvent {
   List<Object?> get props => [enabled];
 }
 
-class BuyMeACoffee extends SettingsEvent {
-  const BuyMeACoffee();
-
-  @override
-  List<Object?> get props => [];
-}
-
 class SetWebDavSyncEnabled extends SettingsEvent {
   final bool enabled;
   const SetWebDavSyncEnabled(this.enabled);

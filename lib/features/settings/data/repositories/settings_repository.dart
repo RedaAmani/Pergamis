@@ -171,14 +171,6 @@ class SettingsRepository {
     }
   }
 
-  Future<void> buyMeACoffee() async {
-    try {
-      return await dataSource.buyMeACoffe();
-    } catch (e) {
-      rethrow;
-    }
-  }
-
   Future<void> setWebDavSyncEnabled(bool enabled) async {
     try {
       await dataSource.saveWebDavSyncEnabled(enabled);

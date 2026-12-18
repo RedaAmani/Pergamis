@@ -153,7 +153,7 @@ Section: utils
 Priority: optional
 Architecture: $ARCH
 Maintainer: $MAINTAINER
-Homepage: https://github.com/RedaAmani/calibre-web-companion
+Homepage: https://github.com/RedaAmani/Pergamis
 Installed-Size: $INSTALLED_SIZE
 Depends: $DEPENDS
 Description: Desktop companion for Calibre-Web libraries

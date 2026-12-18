@@ -44,7 +44,7 @@ abstract class EpubContentFileRef {
     // Tolerant lookup. Manifest hrefs and actual zip entry names often differ
     // by case or URL-encoding (e.g. spaces as %20), which a strict `==` match
     // misses and then throws on — failing the whole book. Try progressively
-    // looser matches before giving up. (calibre-web-companion patch.)
+    // looser matches before giving up. (Pergamis patch.)
     var contentFileEntry =
         files.firstWhereOrNull((ArchiveFile x) => x.name == contentFilePath);
     if (contentFileEntry == null) {

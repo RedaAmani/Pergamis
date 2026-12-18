@@ -97,7 +97,7 @@ class EpubReader {
     // Chapter extraction walks the navigation map and throws if a nav entry
     // points at a missing content file. Keep it non-fatal — an empty chapter
     // list lets consumers fall back to spine order instead of failing the whole
-    // book. (calibre-web-companion patch.)
+    // book. (Pergamis patch.)
     var chapterRefs = <EpubChapterRef>[];
     try {
       chapterRefs = await epubBookRef.getChapters();
@@ -156,7 +156,7 @@ class EpubReader {
       textContentFile.ContentMimeType = value.ContentMimeType;
       // Non-fatal: a manifest may list a file that isn't actually in the
       // archive. Skip it instead of failing the whole book — the reader falls
-      // back to whatever content is present. (calibre-web-companion patch.)
+      // back to whatever content is present. (Pergamis patch.)
       try {
         textContentFile.Content = await value.readContentAsText();
         result[key] = textContentFile;

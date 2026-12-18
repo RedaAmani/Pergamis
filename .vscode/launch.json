@@ -5,18 +5,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "calibre-web-companion",
+            "name": "Pergamis",
             "request": "launch",
             "type": "dart"
         },
         {
-            "name": "calibre-web-companion (profile mode)",
+            "name": "Pergamis (profile mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
-            "name": "calibre-web-companion (release mode)",
+            "name": "Pergamis (release mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"

@@ -230,8 +230,8 @@ class SettingsLocalDataSource {
     try {
       logger.i('Submitting feedback: $title');
 
-      const owner = 'doen1el';
-      const repo = 'calibre-web-companion';
+      const owner = 'RedaAmani';
+      const repo = 'Pergamis';
       const issueUrl = 'https://github.com/$owner/$repo/issues/new';
 
       final queryParams = {
@@ -270,21 +270,6 @@ class SettingsLocalDataSource {
     } catch (e) {
       logger.e('Error getting language: $e');
       throw Exception('Failed to get language: $e');
-    }
-  }
-
-  Future<void> buyMeACoffe() async {
-    try {
-      final Uri url = Uri.parse('https://buymeacoffee.com/doen1el');
-
-      if (!await launchUrl(url)) {
-        throw Exception('Could not launch $url');
-      }
-
-      logger.i('Opened in browser: $url');
-    } catch (e) {
-      logger.e('Error opening buy me a coffe page: $e');
-      throw Exception('Error opening buy me a coffe page: $e');
     }
   }
 

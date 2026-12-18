@@ -50,4 +50,4 @@ The app only connects to services you configure or actively use:
 ## Contact
 
 Questions about this policy: please open an issue at
-https://github.com/doen1el/calibre-web-companion/issues
+https://github.com/RedaAmani/Pergamis/issues

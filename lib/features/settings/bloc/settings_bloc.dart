@@ -31,7 +31,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     on<SetStoreReadNowAndSendToEReaderOnDevice>(
       _onSetStoreReadNowAndSendToEReaderOnDevice,
     );
-    on<BuyMeACoffee>(_onBuyMeACoffee);
     on<SetWebDavSyncEnabled>(_onSetWebDavSyncEnabled);
     on<SetWebDavUrl>(_onSetWebDavUrl);
     on<SetWebDavCredentials>(_onSetWebDavCredentials);
@@ -400,22 +399,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     try {
       await repository.setStoreReadNowAndSendToEReaderOnDevice(event.enabled);
       emit(state.copyWith(storeReadNowAndSendToEReaderOnDevice: event.enabled));
-    } catch (e) {
-      emit(
-        state.copyWith(
-          status: SettingsStatus.error,
-          errorMessage: e.toString(),
-        ),
-      );
-    }
-  }
-
-  Future<void> _onBuyMeACoffee(
-    BuyMeACoffee event,
-    Emitter<SettingsState> emit,
-  ) async {
-    try {
-      await repository.buyMeACoffee();
     } catch (e) {
       emit(
         state.copyWith(
