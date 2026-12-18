@@ -105,6 +105,21 @@ if [[ ${#ELF_FILES[@]} -eq 0 ]]; then
 fi
 
 echo "Fichiers ELF détectés : ${#ELF_FILES[@]}"
+echo "Préparation du contexte Debian temporaire..."
+mkdir -p "$WORK_DIR/debian"
+
+cat > "$WORK_DIR/debian/control" <<CONTROL
+Source: pergamis
+Section: utils
+Priority: optional
+Maintainer: $MAINTAINER
+Standards-Version: 4.6.0
+
+Package: pergamis
+Architecture: any
+Description: Desktop companion for Calibre-Web libraries
+CONTROL
+
 echo "Préparation du contrôle Debian provisoire..."
 
 cat > "$ROOT/DEBIAN/control" <<CONTROL
