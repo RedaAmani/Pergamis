@@ -1,0 +1,59 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Pergamis for Windows
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.3'
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter Dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Configure PDFium
+        run: dart run pdfx:install_windows
+
+      - name: Generate Translation Files
+        run: flutter gen-l10n
+
+      - name: Build Windows Release
+        run: flutter build windows --release
+
+      - name: Package Windows Release
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $env:GITHUB_WORKSPACE "build/windows/x64/runner/Release"
+          $archive = Join-Path $env:RUNNER_TEMP "pergamis-windows-x64.zip"
+
+          if (-not (Test-Path "$bundle/Pergamis.exe")) {
+            throw "Pergamis.exe introuvable dans le dossier Release."
+          }
+
+          if (-not (Test-Path "$bundle/data")) {
+            throw "Le dossier data est absent."
+          }
+
+          Compress-Archive -Path "$bundle/*" -DestinationPath $archive -CompressionLevel Optimal
+          Get-Item $archive | Format-List Name, Length, FullName
+
+      - name: Upload Windows Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: pergamis-windows-x64
+          path: ${{ runner.temp }}/pergamis-windows-x64.zip
+          retention-days: 14
