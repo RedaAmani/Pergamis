@@ -124,15 +124,25 @@ class EpubContentParser {
     final htmlFiles = epubBook.Content?.Html;
     if (htmlFiles == null) return '';
 
-    // Try exact match
-    if (htmlFiles.containsKey(cleanSource)) {
-      return htmlFiles[cleanSource]?.Content ?? '';
+    // Try exact match, then decode URL-encoded paths from the EPUB TOC.
+    final sourceCandidates = <String>{cleanSource};
+    try {
+      sourceCandidates.add(Uri.decodeComponent(cleanSource));
+    } on FormatException {
+      // Keep the original path if the EPUB contains invalid URL encoding.
     }
 
-    // Try matching by filename
-    final filename = cleanSource.split('/').last;
+    for (final candidate in sourceCandidates) {
+      if (htmlFiles.containsKey(candidate)) {
+        return htmlFiles[candidate]?.Content ?? '';
+      }
+    }
+
+    // Try matching by filename, including its decoded form.
+    final filenames =
+        sourceCandidates.map((source) => source.split('/').last).toSet();
     for (final entry in htmlFiles.entries) {
-      if (entry.key.endsWith(filename)) {
+      if (filenames.any((filename) => entry.key.endsWith(filename))) {
         return entry.value.Content ?? '';
       }
     }
