@@ -67,7 +67,7 @@ class PageFlipBuilderState extends State<PageFlipBuilder> {
         } else {
           if (value == widget.pageIndex || (value == (widget.pageIndex + 1))) {
             WidgetsBinding.instance.addPostFrameCallback(
-              (timeStamp) => _captureImage(timeStamp, currentPageIndex.value),
+              (timeStamp) => _captureImage(timeStamp, widget.pageIndex),
             );
           }
           if (widget.pageIndex == currentPageIndex.value ||

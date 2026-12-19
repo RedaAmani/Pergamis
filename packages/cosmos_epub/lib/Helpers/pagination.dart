@@ -219,7 +219,7 @@ class _PagingWidgetState extends State<PagingWidget> {
 
     // Split HTML into page-sized chunks (before hyphenation so measurement is clean)
     final paginator = HtmlPaginator(
-      pageWidth: pageSize.width - 20.w,
+      pageWidth: pageSize.width - 40.w,
       pageHeight: pageSize.height - 100.h,
       fontSize: widget.style.fontSize ?? 17.0,
       fontFamily: widget.rawFontFamily,
@@ -317,7 +317,8 @@ class _PagingWidgetState extends State<PagingWidget> {
                                 widget.onPageFlip(pageIndex, pages.length);
                                 // Forward on last page → onLastPage
                                 if (isForward == true &&
-                                    _currentPageIndex == pages.length - 1) {
+                                    previousPageIndex == pages.length - 1 &&
+                                    pageIndex == previousPageIndex) {
                                   widget.onLastPage(pageIndex, pages.length);
                                 }
                                 // Backward on first page → onFirstPage

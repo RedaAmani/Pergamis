@@ -55,15 +55,42 @@ class HtmlPaginator {
     for (final block in blocks) {
       final blockHeight = _measureBlockHeight(block);
 
-      if (currentPageHeight + blockHeight <= pageHeight) {
+      if (blockHeight <= pageHeight) {
+        if (currentPageHeight + blockHeight > pageHeight) {
+          pages.add(_serializePage(currentPageBlocks));
+          currentPageBlocks = [];
+          currentPageHeight = 0;
+        }
         currentPageBlocks.add(block);
         currentPageHeight += blockHeight;
-      } else if (currentPageBlocks.isEmpty) {
-        pages.add(block.html);
-      } else {
+        continue;
+      }
+
+      if (currentPageBlocks.isNotEmpty) {
         pages.add(_serializePage(currentPageBlocks));
-        currentPageBlocks = [block];
-        currentPageHeight = blockHeight;
+        currentPageBlocks = [];
+        currentPageHeight = 0;
+      }
+
+      final fragments = _splitOversizedBlock(block);
+      for (final fragment in fragments) {
+        final fragmentHeight = _measureBlockHeight(fragment);
+
+        if (currentPageBlocks.isNotEmpty &&
+            currentPageHeight + fragmentHeight > pageHeight) {
+          pages.add(_serializePage(currentPageBlocks));
+          currentPageBlocks = [];
+          currentPageHeight = 0;
+        }
+
+        currentPageBlocks.add(fragment);
+        currentPageHeight += fragmentHeight;
+
+        if (currentPageHeight >= pageHeight) {
+          pages.add(_serializePage(currentPageBlocks));
+          currentPageBlocks = [];
+          currentPageHeight = 0;
+        }
       }
     }
 
@@ -72,6 +99,126 @@ class HtmlPaginator {
     }
 
     return pages.isEmpty ? [htmlContent] : pages;
+  }
+
+  /// Splits an oversized text block while preserving its HTML structure.
+  List<_HtmlBlock> _splitOversizedBlock(_HtmlBlock block) {
+    final element = block.element;
+    if (element == null ||
+        element.querySelector('img') != null ||
+        element.querySelector('table') != null) {
+      return [block];
+    }
+
+    final text = _textWithBreaks(element);
+    if (text.trim().isEmpty) return [block];
+
+    final boundaries = <int>[];
+    for (var i = 0; i < text.length; i++) {
+      if (RegExp(r'\s').hasMatch(text[i])) {
+        boundaries.add(i + 1);
+      }
+    }
+    if (boundaries.isEmpty || boundaries.last != text.length) {
+      boundaries.add(text.length);
+    }
+
+    final fragments = <_HtmlBlock>[];
+    var start = 0;
+
+    while (start < text.length) {
+      final remaining = boundaries.where((end) => end > start).toList();
+      if (remaining.isEmpty) break;
+
+      var low = 0;
+      var high = remaining.length - 1;
+      var best = -1;
+
+      while (low <= high) {
+        final middle = (low + high) ~/ 2;
+        final candidate = _createFragment(block, start, remaining[middle]);
+        if (_measureBlockHeight(candidate) <= pageHeight) {
+          best = middle;
+          low = middle + 1;
+        } else {
+          high = middle - 1;
+        }
+      }
+
+      // Keep at least one word, even if that word alone exceeds the page.
+      final end = remaining[best >= 0 ? best : 0];
+      fragments.add(_createFragment(block, start, end));
+      start = end;
+    }
+
+    return fragments.isEmpty ? [block] : fragments;
+  }
+
+  String _textWithBreaks(html_dom.Node node) {
+    final buffer = StringBuffer();
+
+    void collect(html_dom.Node current) {
+      if (current is html_dom.Text) {
+        buffer.write(current.data);
+        return;
+      }
+
+      for (final child in current.nodes) {
+        if (child is html_dom.Element &&
+            child.localName?.toLowerCase() == 'br') {
+          buffer.write('\n');
+        } else {
+          collect(child);
+        }
+      }
+    }
+
+    collect(node);
+    return buffer.toString();
+  }
+
+  _HtmlBlock _createFragment(_HtmlBlock source, int start, int end) {
+    final clone = source.element!.clone(true);
+    var offset = 0;
+
+    void trimTextNodes(html_dom.Node node) {
+      if (node is html_dom.Text) {
+        final data = node.data;
+        final nodeStart = offset;
+        final nodeEnd = nodeStart + data.length;
+        final overlapStart = start > nodeStart ? start : nodeStart;
+        final overlapEnd = end < nodeEnd ? end : nodeEnd;
+
+        node.data = overlapStart < overlapEnd
+            ? data.substring(overlapStart - nodeStart, overlapEnd - nodeStart)
+            : '';
+        offset = nodeEnd;
+        return;
+      }
+
+      for (final child in node.nodes.toList()) {
+        if (child is html_dom.Element &&
+            child.localName?.toLowerCase() == 'br') {
+          final breakPosition = offset;
+          offset++;
+
+          if (breakPosition < start || breakPosition >= end) {
+            node.nodes.remove(child);
+          }
+        } else {
+          trimTextNodes(child);
+        }
+      }
+    }
+
+    trimTextNodes(clone);
+
+    return _HtmlBlock(
+      html: clone.outerHtml,
+      text: clone.text,
+      tag: source.tag,
+      element: clone,
+    );
   }
 
   /// Measure block height by building a TextSpan and using TextPainter.
@@ -172,7 +319,9 @@ class HtmlPaginator {
       if (child is html_dom.Element) {
         final tag = child.localName?.toLowerCase() ?? 'div';
         if (const {'script', 'style', 'head', 'meta', 'link', 'title'}
-            .contains(tag)) continue;
+            .contains(tag)) {
+          continue;
+        }
         if (_isContainerOnly(child)) {
           _collectBlocks(child, blocks);
         } else {
@@ -197,7 +346,9 @@ class HtmlPaginator {
     if (const {
       'body', 'html', 'section', 'article', 'main',
       'aside', 'nav', 'header', 'footer'
-    }.contains(tag)) return true;
+    }.contains(tag)) {
+      return true;
+    }
     if (tag == 'div' || tag == 'span') {
       final hasDirectText = element.nodes
           .any((n) => n is html_dom.Text && n.text.trim().isNotEmpty);
