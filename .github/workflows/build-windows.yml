@@ -34,11 +34,12 @@ jobs:
       - name: Build Windows Release
         run: flutter build windows --release
 
-      - name: Package Windows Release
+      - name: Prepare Portable Bundle
         shell: pwsh
         run: |
           $bundle = Join-Path $env:GITHUB_WORKSPACE "build/windows/x64/runner/Release"
-          $archive = Join-Path $env:RUNNER_TEMP "pergamis-windows-x64.zip"
+          $packageRoot = Join-Path $env:RUNNER_TEMP "pergamis-package"
+          $portable = Join-Path $packageRoot "Pergamis"
 
           if (-not (Test-Path "$bundle/Pergamis.exe")) {
             throw "Pergamis.exe introuvable dans le dossier Release."
@@ -48,12 +49,15 @@ jobs:
             throw "Le dossier data est absent."
           }
 
-          Compress-Archive -Path "$bundle/*" -DestinationPath $archive -CompressionLevel Optimal
-          Get-Item $archive | Format-List Name, Length, FullName
+          New-Item -ItemType Directory -Path $portable -Force | Out-Null
+          Copy-Item -Path "$bundle/*" -Destination $portable -Recurse -Force
 
-      - name: Upload Windows Release
+          Get-ChildItem $portable | Select-Object Name
+
+      - name: Upload Windows Portable Bundle
         uses: actions/upload-artifact@v4
         with:
           name: pergamis-windows-x64
-          path: ${{ runner.temp }}/pergamis-windows-x64.zip
+          path: ${{ runner.temp }}/pergamis-package/**
+          if-no-files-found: error
           retention-days: 14
