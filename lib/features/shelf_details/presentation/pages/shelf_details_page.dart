@@ -14,6 +14,7 @@ import 'package:calibre_web_companion/features/shelf_view.dart/bloc/shelf_view_s
 import 'package:calibre_web_companion/features/shelf_view.dart/presentation/pages/magic_shelf_edit_page.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/main.dart';
+import 'package:calibre_web_companion/shared/utils/responsive_grid.dart';
 import 'package:calibre_web_companion/shared/widgets/app_dialog_button.dart';
 import 'package:calibre_web_companion/shared/widgets/app_skeletonizer.dart';
 import 'package:calibre_web_companion/shared/widgets/book_card_widget.dart';
@@ -587,20 +588,29 @@ class ShelfDetailsPage extends StatelessWidget {
       );
     }
 
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: viewState.columnCount,
-          childAspectRatio: viewState.columnCount <= 2 ? 0.7 : 0.9,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-        ),
-        delegate: SliverChildBuilderDelegate(
-          (context, index) => _buildShelfBookCard(context, shelf.books[index]),
-          childCount: shelf.books.length,
-        ),
-      ),
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final columnCount = responsiveGridColumnCount(
+          constraints.crossAxisExtent,
+        );
+
+        return SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columnCount,
+              childAspectRatio: 0.9,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 16,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) =>
+                  _buildShelfBookCard(context, shelf.books[index]),
+              childCount: shelf.books.length,
+            ),
+          ),
+        );
+      },
     );
   }
 

@@ -14,6 +14,7 @@ import 'package:calibre_web_companion/features/offline/cubit/connectivity_cubit.
 import 'package:calibre_web_companion/features/offline/data/services/offline_backfill_service.dart';
 import 'package:calibre_web_companion/features/scan_book/presentation/scan_flow.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
+import 'package:calibre_web_companion/shared/utils/responsive_grid.dart';
 import 'package:calibre_web_companion/shared/widgets/app_options_sheet.dart';
 import 'package:calibre_web_companion/shared/widgets/book_card_skeleton_widget.dart';
 import 'package:calibre_web_companion/shared/widgets/book_card_widget.dart';
@@ -35,23 +36,12 @@ class BookViewPage extends StatefulWidget {
 class _BookViewPageState extends State<BookViewPage> {
   final ScrollController _scrollController = ScrollController();
   bool _isUploadSheetShown = false;
-
-  int _columnCountForWidth(double width) {
-    const horizontalPadding = 16.0;
-    const spacing = 16.0;
-    const minTileWidth = 150.0;
-
-    final availableWidth = width - horizontalPadding * 2;
-    final count =
-        ((availableWidth + spacing) / (minTileWidth + spacing)).floor();
-
-    return count.clamp(3, 11).toInt();
-  }
+  int _lastObservedBookCount = 0;
 
   Widget _buildResponsiveGrid(Widget Function(int) builder) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        return builder(_columnCountForWidth(constraints.maxWidth));
+        return builder(responsiveGridColumnCount(constraints.maxWidth));
       },
     );
   }
@@ -70,13 +60,15 @@ class _BookViewPageState extends State<BookViewPage> {
   }
 
   void _scrollListener() {
+    if (!_scrollController.hasClients) return;
+    _maybeLoadMoreBooks(_scrollController.position);
+  }
+
+  void _maybeLoadMoreBooks(ScrollMetrics metrics) {
     final bloc = context.read<BookViewBloc>();
     final state = bloc.state;
 
-    if (!state.isLoading &&
-        state.hasMoreBooks &&
-        _scrollController.position.pixels >
-            _scrollController.position.maxScrollExtent - 500) {
+    if (!state.isLoading && state.hasMoreBooks && metrics.extentAfter <= 500) {
       bloc.add(const LoadMoreBooks());
     }
   }
@@ -89,9 +81,18 @@ class _BookViewPageState extends State<BookViewPage> {
       listenWhen:
           (previous, current) =>
               previous.uploadStatus != current.uploadStatus ||
+              previous.books.length != current.books.length ||
               (current.hasError && !previous.hasError) ||
               (previous.isLoading && !current.isLoading),
       listener: (context, state) {
+        if (_lastObservedBookCount != state.books.length) {
+          _lastObservedBookCount = state.books.length;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || !_scrollController.hasClients) return;
+            _maybeLoadMoreBooks(_scrollController.position);
+          });
+        }
+
         if (state.uploadStatus == UploadStatus.loading ||
             state.uploadStatus == UploadStatus.uploading) {
           _showUploadStatusSheet(context, localizations);
@@ -189,76 +190,35 @@ class _BookViewPageState extends State<BookViewPage> {
       return _buildSeriesFolderGrid(context, state);
     }
 
-    return RefreshIndicator(
-      onRefresh: () {
-        context.read<BookViewBloc>().add(const RefreshBooks());
-        return Future.value();
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) {
+        _maybeLoadMoreBooks(notification.metrics);
+        return false;
       },
-      child:
-          state.isListView
-              ? ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16.0),
-                itemCount:
-                    state.hasMoreBooks
-                        ? state.books.length + 1
-                        : state.books.length,
-                itemBuilder: (context, index) {
-                  if (index == state.books.length) {
-                    return const Padding(
-                      padding: EdgeInsets.all(16.0),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  final book = state.books[index];
-                  return BookListTile(
-                    book: book,
-                    onTap: () async {
-                      final changed = await Navigator.of(context).push<bool>(
-                        AppTransitions.createSlideRoute(
-                          BookDetailsPage(
-                            bookViewModel: book,
-                            bookUuid: book.uuid,
-                          ),
-                        ),
-                      );
-
-                      if (!context.mounted) return;
-
-                      if (changed == true) {
-                        context.read<BookViewBloc>().add(const RefreshBooks());
-                      }
-                    },
-                  );
-                },
-              )
-              : _buildResponsiveGrid(
-                (columnCount) => GridView.builder(
+      child: RefreshIndicator(
+        onRefresh: () {
+          context.read<BookViewBloc>().add(const RefreshBooks());
+          return Future.value();
+        },
+        child:
+            state.isListView
+                ? ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16.0),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columnCount,
-                    childAspectRatio: 0.9,
-                    crossAxisSpacing: 16.0,
-                    mainAxisSpacing: 16.0,
-                  ),
                   itemCount:
                       state.hasMoreBooks
                           ? state.books.length + 1
                           : state.books.length,
                   itemBuilder: (context, index) {
                     if (index == state.books.length) {
-                      return const BookCardSkeleton();
+                      return const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
                     }
                     final book = state.books[index];
-                    return BookCard(
-                      bookId: book.id.toString(),
-                      title: book.title,
-                      authors: book.authors,
-                      coverUrl: book.coverUrl,
-                      readStatus: book.readStatus,
-                      topLeftBadge: book.seriesBadge,
-                      showDetails: state.showCoverDetails,
+                    return BookListTile(
+                      book: book,
                       onTap: () async {
                         final changed = await Navigator.of(context).push<bool>(
                           AppTransitions.createSlideRoute(
@@ -279,8 +239,59 @@ class _BookViewPageState extends State<BookViewPage> {
                       },
                     );
                   },
+                )
+                : _buildResponsiveGrid(
+                  (columnCount) => GridView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(16.0),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columnCount,
+                      childAspectRatio: 0.9,
+                      crossAxisSpacing: 16.0,
+                      mainAxisSpacing: 16.0,
+                    ),
+                    itemCount:
+                        state.hasMoreBooks
+                            ? state.books.length + 1
+                            : state.books.length,
+                    itemBuilder: (context, index) {
+                      if (index == state.books.length) {
+                        return const BookCardSkeleton();
+                      }
+                      final book = state.books[index];
+                      return BookCard(
+                        bookId: book.id.toString(),
+                        title: book.title,
+                        authors: book.authors,
+                        coverUrl: book.coverUrl,
+                        readStatus: book.readStatus,
+                        topLeftBadge: book.seriesBadge,
+                        showDetails: state.showCoverDetails,
+                        onTap: () async {
+                          final changed = await Navigator.of(
+                            context,
+                          ).push<bool>(
+                            AppTransitions.createSlideRoute(
+                              BookDetailsPage(
+                                bookViewModel: book,
+                                bookUuid: book.uuid,
+                              ),
+                            ),
+                          );
+
+                          if (!context.mounted) return;
+
+                          if (changed == true) {
+                            context.read<BookViewBloc>().add(
+                              const RefreshBooks(),
+                            );
+                          }
+                        },
+                      );
+                    },
+                  ),
                 ),
-              ),
+      ),
     );
   }
 
