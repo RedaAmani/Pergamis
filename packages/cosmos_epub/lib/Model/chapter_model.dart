@@ -4,6 +4,7 @@ class LocalChapterModel {
   final String htmlContent;
   final bool isSectionTitle;
   final String sourceHref;
+  final int readingIndex;
 
   LocalChapterModel({
     required this.chapter,
@@ -11,5 +12,6 @@ class LocalChapterModel {
     this.htmlContent = '',
     this.isSectionTitle = false,
     this.sourceHref = '',
+    this.readingIndex = -1,
   });
 }

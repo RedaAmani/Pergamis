@@ -88,6 +88,7 @@ class ShowEpubState extends State<ShowEpub> {
   final controller = ScrollController();
   Future<void> loadChapterFuture = Future.value(true);
   List<LocalChapterModel> chaptersList = [];
+  List<LocalChapterModel> navigationEntries = [];
   double _fontSizeProgress = 22.5;
   double _fontSize = 22.5;
   TextDirection currentTextDirection = TextDirection.ltr;
@@ -234,11 +235,21 @@ class ShowEpubState extends State<ShowEpub> {
   loadChapter({int index = -1}) async {
     // Build content parser once — it extracts chapters and images
     contentParser ??= EpubContentParser(epubBook);
-    chaptersList = contentParser!.flatChapters;
+    chaptersList = contentParser!.readingDocuments;
+    navigationEntries = contentParser!.navigationEntries;
     _chapterWeights =
         chaptersList.map((chapter) => chapter.htmlContent.length).toList();
 
-    // A synced position knows only how far into the book it is, so it gets
+    if (chaptersList.isEmpty) {
+      htmlContent = '';
+      _pageHtmls = [];
+      _currentPage = 0;
+      showPrevious = false;
+      showNext = false;
+      return;
+    }
+
+    // A synced position knows only how far into the book, so it gets
     // resolved here, where the chapters exist, and only on the first load.
     if (index == -1 &&
         !_startPercentageApplied &&
@@ -258,25 +269,30 @@ class ShowEpubState extends State<ShowEpub> {
       await bookProgress.setCurrentPageIndex(bookId, 0);
     }
 
-    if (widget.starterChapter >= 0 &&
-        widget.starterChapter < chaptersList.length) {
-      setupNavButtons();
-      await updateContentAccordingChapter(
-          index == -1 ? widget.starterChapter : index);
-    } else {
-      setupNavButtons();
-      await updateContentAccordingChapter(0);
+    final requestedIndex = index == -1 ? widget.starterChapter : index;
+    final isValidIndex =
+        requestedIndex >= 0 && requestedIndex < chaptersList.length;
+    final chapterIndex = isValidIndex ? requestedIndex : 0;
+
+    if (!isValidIndex) {
       CustomToast.showToast(
-          "Invalid chapter number. Range [0-${chaptersList.length}]", context);
+          "Invalid chapter number. Range [0-${chaptersList.length - 1}]",
+          context);
     }
+
+    setupNavButtons();
+    await updateContentAccordingChapter(chapterIndex);
   }
 
   updateContentAccordingChapter(int chapterIndex) async {
-    await bookProgress.setCurrentChapterIndex(bookId, chapterIndex);
-
-    if (chapterIndex >= 0 && chapterIndex < chaptersList.length) {
-      htmlContent = chaptersList[chapterIndex].htmlContent;
+    if (chaptersList.isEmpty ||
+        chapterIndex < 0 ||
+        chapterIndex >= chaptersList.length) {
+      return;
     }
+
+    await bookProgress.setCurrentChapterIndex(bookId, chapterIndex);
+    htmlContent = chaptersList[chapterIndex].htmlContent;
 
     // Extract plain text for direction detection
     final textContent =
@@ -288,19 +304,12 @@ class ShowEpubState extends State<ShowEpub> {
   }
 
   setupNavButtons() {
-    int index = bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
+    final index = bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
+    final isValidIndex = index >= 0 && index < chaptersList.length;
 
     setState(() {
-      if (index == 0) {
-        showPrevious = false;
-      } else {
-        showPrevious = true;
-      }
-      if (index == chaptersList.length - 1) {
-        showNext = false;
-      } else {
-        showNext = true;
-      }
+      showPrevious = isValidIndex && index > 0;
+      showNext = isValidIndex && index < chaptersList.length - 1;
     });
   }
 
@@ -567,22 +576,24 @@ class ShowEpubState extends State<ShowEpub> {
   }
 
   nextChapter() async {
+    if (chaptersList.isEmpty) return;
+
     _resetSwipeState();
-    await bookProgress.setCurrentPageIndex(bookId, 0);
+    final index = bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
 
-    var index = bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
-
-    if (index != chaptersList.length - 1) {
+    if (index >= 0 && index < chaptersList.length - 1) {
+      await bookProgress.setCurrentPageIndex(bookId, 0);
       reLoadChapter(index: index + 1);
     }
   }
 
   prevChapter() async {
-    _resetSwipeState();
-    final index =
-        bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
+    if (chaptersList.isEmpty) return;
 
-    if (index > 0) {
+    _resetSwipeState();
+    final index = bookProgress.getBookProgress(bookId).currentChapterIndex ?? 0;
+
+    if (index > 0 && index < chaptersList.length) {
       _startPageFraction = null;
       _openPreviousChapterAtEnd = true;
       reLoadChapter(index: index - 1);
@@ -631,6 +642,19 @@ class ShowEpubState extends State<ShowEpub> {
                                       }
                                     default:
                                       {
+                                        if (chaptersList.isEmpty) {
+                                          return Center(
+                                            child: Text(
+                                              'Aucun contenu lisible dans cet EPUB.',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: fontColor,
+                                                fontSize: 16.sp,
+                                              ),
+                                            ),
+                                          );
+                                        }
+
                                         if (widget.shouldOpenDrawer) {
                                           WidgetsBinding.instance
                                               .addPostFrameCallback((_) {
@@ -658,7 +682,8 @@ class ShowEpubState extends State<ShowEpub> {
                                               _openPreviousChapterAtEnd
                                                   ? -1
                                                   : bookProgress
-                                                          .getBookProgress(bookId)
+                                                          .getBookProgress(
+                                                              bookId)
                                                           .currentPageIndex ??
                                                       0,
                                           starterPageFraction:
@@ -808,13 +833,16 @@ class ShowEpubState extends State<ShowEpub> {
                                   Expanded(
                                     flex: 10,
                                     child: Text(
-                                      chaptersList.isNotEmpty
-                                          ? chaptersList[bookProgress
-                                                      .getBookProgress(bookId)
-                                                      .currentChapterIndex ??
-                                                  0]
-                                              .chapter
-                                          : 'Loading...',
+                                      (() {
+                                        final index = bookProgress
+                                                .getBookProgress(bookId)
+                                                .currentChapterIndex ??
+                                            0;
+                                        return index >= 0 &&
+                                                index < chaptersList.length
+                                            ? chaptersList[index].chapter
+                                            : 'Aucun chapitre sélectionné';
+                                      })(),
                                       maxLines: 1,
                                       textAlign: TextAlign.center,
                                       textDirection: currentTextDirection,
@@ -959,7 +987,8 @@ class ShowEpubState extends State<ShowEpub> {
     final result = await Navigator.of(context).push<Object>(MaterialPageRoute(
         builder: (context) => ChaptersList(
               bookId: bookId,
-              chapters: chaptersList,
+              chapters: navigationEntries,
+              readingDocuments: chaptersList,
               leadingIcon: null,
               accentColor: widget.accentColor,
               chapterListTitle: widget.chapterListTitle,

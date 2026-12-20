@@ -11,6 +11,7 @@ import 'functions.dart';
 // ignore: must_be_immutable
 class ChaptersList extends StatelessWidget {
   List<LocalChapterModel> chapters = [];
+  final List<LocalChapterModel> readingDocuments;
   final String bookId;
   final Widget? leadingIcon;
   final Color accentColor;
@@ -24,6 +25,7 @@ class ChaptersList extends StatelessWidget {
   ChaptersList(
       {super.key,
       required this.chapters,
+      required this.readingDocuments,
       required this.bookId,
       this.leadingIcon,
       required this.accentColor,
@@ -62,10 +64,17 @@ class ChaptersList extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ListTile(
-                        onTap: () async {
-                          await bookProgress.setCurrentChapterIndex(bookId, i);
-                          if (context.mounted) Navigator.of(context).pop(true);
-                        },
+                        onTap: chapters[i].readingIndex < 0 ||
+                                chapters[i].readingIndex >=
+                                    readingDocuments.length
+                            ? null
+                            : () async {
+                                await bookProgress.setCurrentChapterIndex(
+                                    bookId, chapters[i].readingIndex);
+                                if (context.mounted) {
+                                  Navigator.of(context).pop(true);
+                                }
+                              },
                         leading: leadingIcon,
                         minLeadingWidth: 20.w,
                         title: Padding(
@@ -83,7 +92,7 @@ class ChaptersList extends StatelessWidget {
                                   color: bookProgress
                                               .getBookProgress(bookId)
                                               .currentChapterIndex ==
-                                          i
+                                          chapters[i].readingIndex
                                       ? accentColor
                                       : fontColor,
                                   fontFamily: fontNames
@@ -160,7 +169,7 @@ class ChaptersList extends StatelessWidget {
                 chapterList,
                 _BookmarkList(
                   initial: bookmarkList,
-                  chapters: chapters,
+                  chapters: readingDocuments,
                   accentColor: accentColor,
                   labels: bookmarkLabels,
                   onRemove: onRemoveBookmark,
@@ -197,8 +206,8 @@ class _BookmarkListState extends State<_BookmarkList> {
   late List<EpubBookmark> _bookmarks = widget.initial;
 
   Future<void> _remove(EpubBookmark bookmark) async {
-    setState(() => _bookmarks =
-        _bookmarks.where((b) => b.id != bookmark.id).toList());
+    setState(() =>
+        _bookmarks = _bookmarks.where((b) => b.id != bookmark.id).toList());
     final onRemove = widget.onRemove;
     if (onRemove == null) return;
     final updated = await onRemove(bookmark.id);
