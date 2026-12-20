@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:epubx/epubx.dart';
 
 import '../Model/chapter_model.dart';
@@ -161,15 +163,19 @@ class EpubContentParser {
 
   /// Resolve a TOC source path to actual HTML content from the EPUB.
   String _resolveContentBySource(String source) {
-    if (source.isEmpty) return '';
+    if (source.isEmpty) {
+      debugPrint('[EPUB-RESOLVE] source vide');
+      return '';
+    }
 
-    // Strip fragment (#anchor)
     final cleanSource = source.split('#').first;
-
     final htmlFiles = epubBook.Content?.Html;
-    if (htmlFiles == null) return '';
 
-    // Try exact match, then decode URL-encoded paths from the EPUB TOC.
+    if (htmlFiles == null) {
+      debugPrint('[EPUB-RESOLVE] HTML MAP NULL source=$source');
+      return '';
+    }
+
     final sourceCandidates = <String>{cleanSource};
     try {
       sourceCandidates.add(Uri.decodeComponent(cleanSource));
@@ -179,19 +185,35 @@ class EpubContentParser {
 
     for (final candidate in sourceCandidates) {
       if (htmlFiles.containsKey(candidate)) {
-        return htmlFiles[candidate]?.Content ?? '';
+        final result = htmlFiles[candidate]?.Content ?? '';
+        debugPrint(
+          '[EPUB-RESOLVE] EXACT source=$source key=$candidate '
+          'length=${result.length}',
+        );
+        return result;
       }
     }
 
-    // Try matching by filename, including its decoded form.
     final filenames =
         sourceCandidates.map((source) => source.split('/').last).toSet();
+
     for (final entry in htmlFiles.entries) {
       if (filenames.any((filename) => entry.key.endsWith(filename))) {
-        return entry.value.Content ?? '';
+        final result = entry.value.Content ?? '';
+        debugPrint(
+          '[EPUB-RESOLVE] FILENAME source=$source key=${entry.key} '
+          'length=${result.length}',
+        );
+        return result;
       }
     }
 
+    debugPrint(
+      '[EPUB-RESOLVE] NOT FOUND source=$source '
+      'candidates=${sourceCandidates.join("|")} '
+      'htmlCount=${htmlFiles.length} '
+      'keys=${htmlFiles.keys.take(12).join("|")}',
+    );
     return '';
   }
 
