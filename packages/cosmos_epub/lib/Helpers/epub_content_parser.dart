@@ -58,6 +58,35 @@ class EpubContentParser {
     return withoutFragment.split('/').last.toLowerCase();
   }
 
+  /// Normalized full path used to identify repeated NCX file references.
+  /// Unlike [_fileKey], this keeps directory names and preserves case.
+  String _navigationFileKey(String href) {
+    if (href.isEmpty) return '';
+
+    var path = href.split('#').first.split('?').first.replaceAll('\\', '/');
+    try {
+      path = Uri.decodeComponent(path);
+    } on FormatException {
+      // Keep the original path when URL encoding is invalid.
+    }
+
+    final segments = <String>[];
+    for (final segment in path.split('/')) {
+      if (segment.isEmpty || segment == '.') continue;
+      if (segment == '..') {
+        if (segments.isNotEmpty && segments.last != '..') {
+          segments.removeLast();
+        } else {
+          segments.add(segment);
+        }
+      } else {
+        segments.add(segment);
+      }
+    }
+
+    return segments.join('/');
+  }
+
   List<LocalChapterModel> _buildChapterList() {
     // Strategy 1: Build from NCX NavMap (supports nested navPoints)
     final navPoints = epubBook.Schema?.Navigation?.NavMap?.Points;
@@ -79,37 +108,53 @@ class EpubContentParser {
   }
 
   /// Recursively flatten NCX navigation points — handles infinite nesting.
-  void _flattenNavPoints(List<EpubNavigationPoint> points,
-      List<LocalChapterModel> list, int depth) {
+  void _flattenNavPoints(
+    List<EpubNavigationPoint> points,
+    List<LocalChapterModel> list,
+    int depth, [
+    Set<String>? seenFiles,
+  ]) {
+    seenFiles ??= <String>{};
+
     for (final point in points) {
       final title = point.NavigationLabels?.isNotEmpty == true
           ? point.NavigationLabels!.first.Text ?? '...'
           : '...';
       final source = point.Content?.Source ?? '';
-      final htmlContent = _resolveContentBySource(source);
+      final fileKey = _navigationFileKey(source);
+      final alreadyListed = fileKey.isNotEmpty && !seenFiles.add(fileKey);
 
-      if (source.isEmpty && htmlContent.isEmpty) {
-        // Section wrapper with no content — generate a centered title page
-        list.add(LocalChapterModel(
-          chapter: title,
-          htmlContent: '',
-          isSectionTitle: true,
-          depth: depth,
-          sourceHref: source,
-        ));
-      } else {
-        list.add(LocalChapterModel(
-          chapter: title,
-          htmlContent: htmlContent,
-          depth: depth,
-          sourceHref: source,
-        ));
+      if (!alreadyListed) {
+        final htmlContent = _resolveContentBySource(source);
+
+        if (source.isEmpty && htmlContent.isEmpty) {
+          // Section wrapper with no content — generate a centered title page.
+          list.add(LocalChapterModel(
+            chapter: title,
+            htmlContent: '',
+            isSectionTitle: true,
+            depth: depth,
+            sourceHref: source,
+          ));
+        } else {
+          list.add(LocalChapterModel(
+            chapter: title,
+            htmlContent: htmlContent,
+            depth: depth,
+            sourceHref: source,
+          ));
+        }
       }
 
-      // Recurse into children (infinite nesting)
+      // Recurse even when this navigation point references an existing file.
       if (point.ChildNavigationPoints != null &&
           point.ChildNavigationPoints!.isNotEmpty) {
-        _flattenNavPoints(point.ChildNavigationPoints!, list, depth + 1);
+        _flattenNavPoints(
+          point.ChildNavigationPoints!,
+          list,
+          depth + 1,
+          seenFiles,
+        );
       }
     }
   }
