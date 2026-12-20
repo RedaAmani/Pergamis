@@ -97,6 +97,31 @@ void main() {
     });
 
 
+    test('collapses formatting whitespace in paragraphs', () {
+      final pages = paginator.paginate(
+        '<p>Première ligne\n    deuxième\t\tligne</p>',
+      );
+
+      final text = pages
+          .map((page) => html_parser.parse(page).body!.text)
+          .join();
+
+      expect(text, contains('Première ligne deuxième ligne'));
+      expect(text, isNot(contains('\n')));
+      expect(text, isNot(contains('\t')));
+    });
+
+    test('preserves whitespace inside pre elements', () {
+      const source = '<pre>Première ligne\n    deuxième\tligne</pre>';
+
+      final pages = paginator.paginate(source);
+      final text = pages
+          .map((page) => html_parser.parse(page).body!.text)
+          .join();
+
+      expect(text, 'Première ligne\n    deuxième\tligne');
+    });
+
     test('preserves br elements when splitting a long paragraph', () {
       final segments = List.generate(
         60,

@@ -39,6 +39,8 @@ class HtmlPaginator {
     final body = doc.body ?? doc.documentElement;
     if (body == null) return [htmlContent];
 
+    _collapseWhitespace(body);
+
     final blocks = <_HtmlBlock>[];
     _collectBlocks(body, blocks);
 
@@ -99,6 +101,24 @@ class HtmlPaginator {
     }
 
     return pages.isEmpty ? [htmlContent] : pages;
+  }
+
+  /// Collapse XHTML formatting whitespace without changing explicit <br>
+  /// elements or whitespace inside <pre> blocks.
+  void _collapseWhitespace(html_dom.Node node, {bool inPre = false}) {
+    for (final child in node.nodes) {
+      if (child is html_dom.Text) {
+        if (!inPre) {
+          child.data = child.data.replaceAll(
+            RegExp(r'[ \t\r\n\f]+'),
+            ' ',
+          );
+        }
+      } else if (child is html_dom.Element) {
+        final tag = child.localName?.toLowerCase();
+        _collapseWhitespace(child, inPre: inPre || tag == 'pre');
+      }
+    }
   }
 
   /// Splits an oversized text block while preserving its HTML structure.
