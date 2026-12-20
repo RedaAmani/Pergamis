@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
-
 import 'package:epubx/epubx.dart';
 
 import '../Model/chapter_model.dart';
@@ -164,7 +162,6 @@ class EpubContentParser {
   /// Resolve a TOC source path to actual HTML content from the EPUB.
   String _resolveContentBySource(String source) {
     if (source.isEmpty) {
-      debugPrint('[EPUB-RESOLVE] source vide');
       return '';
     }
 
@@ -172,7 +169,6 @@ class EpubContentParser {
     final htmlFiles = epubBook.Content?.Html;
 
     if (htmlFiles == null) {
-      debugPrint('[EPUB-RESOLVE] HTML MAP NULL source=$source');
       return '';
     }
 
@@ -186,10 +182,6 @@ class EpubContentParser {
     for (final candidate in sourceCandidates) {
       if (htmlFiles.containsKey(candidate)) {
         final result = htmlFiles[candidate]?.Content ?? '';
-        debugPrint(
-          '[EPUB-RESOLVE] EXACT source=$source key=$candidate '
-          'length=${result.length}',
-        );
         return result;
       }
     }
@@ -204,10 +196,6 @@ class EpubContentParser {
       final normalizedKey = entry.key.replaceAll('\\', '/');
       if (normalizedCandidates.contains(normalizedKey)) {
         final result = entry.value.Content ?? '';
-        debugPrint(
-          '[EPUB-RESOLVE] NORMALIZED source=$source key=${entry.key} '
-          'length=${result.length}',
-        );
         return result;
       }
     }
@@ -219,20 +207,10 @@ class EpubContentParser {
     for (final entry in htmlFiles.entries) {
       if (filenames.any((filename) => entry.key.endsWith(filename))) {
         final result = entry.value.Content ?? '';
-        debugPrint(
-          '[EPUB-RESOLVE] FILENAME source=$source key=${entry.key} '
-          'length=${result.length}',
-        );
         return result;
       }
     }
 
-    debugPrint(
-      '[EPUB-RESOLVE] NOT FOUND source=$source '
-      'candidates=${sourceCandidates.join("|")} '
-      'htmlCount=${htmlFiles.length} '
-      'keys=${htmlFiles.keys.take(12).join("|")}',
-    );
     return '';
   }
 

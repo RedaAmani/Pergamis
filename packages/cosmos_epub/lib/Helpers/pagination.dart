@@ -268,14 +268,6 @@ class _PagingWidgetState extends State<PagingWidget> {
       });
     }
 
-    debugPrint(
-      '[PAGINATE] chapitre=${widget.chapterIndex} '
-      'pages=${_pageHtmls.length} '
-      'html=${resolvedHtml.length} '
-      'page1=${_pageHtmls.isEmpty ? 0 : _pageHtmls.first.length} '
-      'zone=${pageSize.width.round()}x${pageSize.height.round()} '
-      'police=${widget.style.fontSize}',
-    );
   }
 
   int _resolveInitialIndex(int pageCount) {
