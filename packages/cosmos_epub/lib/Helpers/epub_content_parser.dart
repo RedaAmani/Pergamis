@@ -194,8 +194,27 @@ class EpubContentParser {
       }
     }
 
-    final filenames =
-        sourceCandidates.map((source) => source.split('/').last).toSet();
+    // Retry with normalized separators, preserving the exact-match
+    // behavior above for EPUBs that already use matching paths.
+    final normalizedCandidates = sourceCandidates
+        .map((candidate) => candidate.replaceAll('\\', '/'))
+        .toSet();
+
+    for (final entry in htmlFiles.entries) {
+      final normalizedKey = entry.key.replaceAll('\\', '/');
+      if (normalizedCandidates.contains(normalizedKey)) {
+        final result = entry.value.Content ?? '';
+        debugPrint(
+          '[EPUB-RESOLVE] NORMALIZED source=$source key=${entry.key} '
+          'length=${result.length}',
+        );
+        return result;
+      }
+    }
+
+    final filenames = normalizedCandidates
+        .map((candidate) => candidate.split('/').last)
+        .toSet();
 
     for (final entry in htmlFiles.entries) {
       if (filenames.any((filename) => entry.key.endsWith(filename))) {

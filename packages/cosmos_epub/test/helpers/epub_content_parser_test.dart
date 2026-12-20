@@ -57,6 +57,24 @@ void main() {
       expect(parser.flatChapters.first.htmlContent, 'Chapitre encodé');
     });
 
+    test('resolves Windows-style backslash paths', () {
+      final parser = EpubContentParser(_book([
+        _point('Chapitre', source: r'Text\chapter.xhtml#page_1'),
+      ]));
+
+      expect(parser.flatChapters, hasLength(1));
+      expect(parser.flatChapters.first.htmlContent, 'Chapitre');
+    });
+
+    test('resolves URL-encoded filenames with Windows separators', () {
+      final parser = EpubContentParser(_book([
+        _point('Chapitre encodé', source: r'Text\Chapter%201.xhtml#page_1'),
+      ]));
+
+      expect(parser.flatChapters, hasLength(1));
+      expect(parser.flatChapters.first.htmlContent, 'Chapitre encodé');
+    });
+
     test('keeps files with the same name in different directories', () {
       final parser = EpubContentParser(_book([
         _point('Chapitre', source: 'Text/chapter.xhtml#page_1'),
