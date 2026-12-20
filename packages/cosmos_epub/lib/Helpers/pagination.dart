@@ -267,6 +267,13 @@ class _PagingWidgetState extends State<PagingWidget> {
         widget.onPageFlip(resolved, pageHtmlCount);
       });
     }
+
+    debugPrint(
+      '[PAGINATE] chapitre=${widget.chapterIndex} '
+      'pages=${_pageHtmls.length} '
+      'zone=${pageSize.width.round()}x${pageSize.height.round()} '
+      'police=${widget.style.fontSize}',
+    );
   }
 
   int _resolveInitialIndex(int pageCount) {
