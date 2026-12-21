@@ -648,55 +648,72 @@ class _PageToolbar extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ...highlightColors.map((color) => GestureDetector(
-                    onTap: () => onColorSelected(color),
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white54, width: 1.5),
+              Wrap(
+                spacing: 0,
+                runSpacing: 6,
+                children: [
+                  ...highlightColors.map((color) => GestureDetector(
+                        onTap: () => onColorSelected(color),
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          decoration: BoxDecoration(
+                            color: color,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white54,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      )),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: onCopy,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(
+                        Icons.copy,
+                        size: 20,
+                        color: Colors.white70,
                       ),
                     ),
-                  )),
-              Container(
-                width: 1,
-                height: 20,
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: Colors.white24,
-              ),
-              GestureDetector(
-                onTap: onCopy,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(Icons.copy, size: 20, color: Colors.white70),
-                ),
-              ),
-              GestureDetector(
-                onTap: onSelectAll,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child:
-                      Icon(Icons.select_all, size: 20, color: Colors.white70),
-                ),
-              ),
-              if (onRemoveHighlight != null)
-                GestureDetector(
-                  onTap: onRemoveHighlight,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6),
-                    child: Icon(
-                      Icons.highlight_remove,
-                      size: 20,
-                      color: Colors.white70,
+                  ),
+                  GestureDetector(
+                    onTap: onSelectAll,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(
+                        Icons.select_all,
+                        size: 20,
+                        color: Colors.white70,
+                      ),
                     ),
                   ),
-                ),
+                  if (onRemoveHighlight != null)
+                    GestureDetector(
+                      onTap: onRemoveHighlight,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          Icons.highlight_remove,
+                          size: 20,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
