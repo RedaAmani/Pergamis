@@ -376,6 +376,7 @@ class _HighlightablePage extends StatefulWidget {
 class _HighlightablePageState extends State<_HighlightablePage> {
   final _scrollController = ScrollController();
   String _lastSelectedText = '';
+  HighlightModel? _selectedHighlight;
   Offset? _tapDownPos;
   int _tappedParagraphStart = 0;
   int _tappedParagraphEnd = -1;
@@ -456,6 +457,7 @@ class _HighlightablePageState extends State<_HighlightablePage> {
     );
 
     HighlightStorage.addOrUpdate(highlight);
+    _selectedHighlight = highlight;
     flip_cache.imageData.clear();
     setState(() {});
   }
@@ -545,9 +547,13 @@ class _HighlightablePageState extends State<_HighlightablePage> {
       child: SelectionArea(
         onSelectionChanged: (content) {
           _lastSelectedText = content?.plainText ?? '';
+          _selectedHighlight = _lastSelectedText.isEmpty
+              ? null
+              : _findSelectedHighlight(_lastSelectedText);
         },
         contextMenuBuilder: (context, selectableRegionState) {
-          final selectedHighlight = _findSelectedHighlight(_lastSelectedText);
+          final selectedHighlight =
+              _selectedHighlight ?? _findSelectedHighlight(_lastSelectedText);
 
           return _PageToolbar(
             anchor: selectableRegionState.contextMenuAnchors,
@@ -560,12 +566,12 @@ class _HighlightablePageState extends State<_HighlightablePage> {
             },
             onColorSelected: (color) {
               _addHighlight(_lastSelectedText, color);
-              FocusManager.instance.primaryFocus?.unfocus();
             },
             onRemoveHighlight: selectedHighlight == null
                 ? null
                 : () {
                     HighlightStorage.removeHighlight(selectedHighlight.id);
+                    _selectedHighlight = null;
                     flip_cache.imageData.clear();
                     if (mounted) setState(() {});
                     FocusManager.instance.primaryFocus?.unfocus();
