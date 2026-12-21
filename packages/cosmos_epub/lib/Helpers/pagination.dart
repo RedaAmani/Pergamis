@@ -490,6 +490,79 @@ class _HighlightablePageState extends State<_HighlightablePage> {
     setState(() {});
   }
 
+  HighlightModel? _findSelectedHighlight(String selectedText) {
+    if (selectedText.isEmpty || widget.bookId.isEmpty) return null;
+
+    final cleanSelected = selectedText
+        .replaceAll('\u00AD', '')
+        .replaceAll('-\n', '')
+        .replaceAll('\n', ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    if (cleanSelected.isEmpty) return null;
+
+    final builtText = _lastBuilder?.lastBuiltCleanText ?? '';
+    if (builtText.isEmpty) return null;
+
+    final searchText = cleanSelected.replaceAll('-', '');
+    final searchStart = _tappedParagraphEnd > 0 ? _tappedParagraphStart : 0;
+    final searchEnd =
+        _tappedParagraphEnd > 0 ? _tappedParagraphEnd : builtText.length;
+
+    final paragraphText = builtText.substring(
+      searchStart.clamp(0, builtText.length),
+      searchEnd.clamp(0, builtText.length),
+    );
+
+    var localIdx = paragraphText.indexOf(searchText);
+    var idx = localIdx != -1 ? searchStart + localIdx : -1;
+
+    if (idx == -1) {
+      idx = builtText.indexOf(cleanSelected);
+    }
+    if (idx == -1) {
+      idx = builtText.indexOf(searchText);
+    }
+    if (idx == -1) {
+      final normalizedBuilt = builtText.replaceAll(RegExp(r'\s+'), ' ');
+      final normalizedIdx = normalizedBuilt.indexOf(cleanSelected);
+      if (normalizedIdx == -1) return null;
+
+      int origPos = 0;
+      int normPos = 0;
+      while (normPos < normalizedIdx && origPos < builtText.length) {
+        if (RegExp(r'\s').hasMatch(builtText[origPos])) {
+          while (origPos < builtText.length &&
+              RegExp(r'\s').hasMatch(builtText[origPos])) {
+            origPos++;
+          }
+          normPos++;
+        } else {
+          origPos++;
+          normPos++;
+        }
+      }
+      idx = origPos;
+    }
+
+    final pageKey = HighlightModel.makeParagraphKey(builtText);
+    final highlights = HighlightStorage.getParagraphHighlights(
+      widget.bookId,
+      widget.chapterIndex,
+      pageKey,
+    );
+
+    for (final highlight in highlights) {
+      if (highlight.startIndex == idx &&
+          highlight.selectedText == cleanSelected) {
+        return highlight;
+      }
+    }
+
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Section title page — centered title, no content
@@ -538,6 +611,9 @@ class _HighlightablePageState extends State<_HighlightablePage> {
           _lastSelectedText = content?.plainText ?? '';
         },
         contextMenuBuilder: (context, selectableRegionState) {
+          final selectedHighlight =
+              _findSelectedHighlight(_lastSelectedText);
+
           return _PageToolbar(
             anchor: selectableRegionState.contextMenuAnchors,
             onCopy: () {
@@ -551,6 +627,14 @@ class _HighlightablePageState extends State<_HighlightablePage> {
               _addHighlight(_lastSelectedText, color);
               FocusManager.instance.primaryFocus?.unfocus();
             },
+            onRemoveHighlight: selectedHighlight == null
+                ? null
+                : () {
+                    HighlightStorage.removeHighlight(selectedHighlight.id);
+                    flip_cache.imageData.clear();
+                    if (mounted) setState(() {});
+                    FocusManager.instance.primaryFocus?.unfocus();
+                  },
           );
         },
         child: Container(
@@ -588,12 +672,14 @@ class _PageToolbar extends StatelessWidget {
   final VoidCallback onCopy;
   final VoidCallback onSelectAll;
   final void Function(Color) onColorSelected;
+  final VoidCallback? onRemoveHighlight;
 
   const _PageToolbar({
     required this.anchor,
     required this.onCopy,
     required this.onSelectAll,
     required this.onColorSelected,
+    this.onRemoveHighlight,
   });
 
   @override
@@ -640,6 +726,18 @@ class _PageToolbar extends StatelessWidget {
                       Icon(Icons.select_all, size: 20, color: Colors.white70),
                 ),
               ),
+              if (onRemoveHighlight != null)
+                GestureDetector(
+                  onTap: onRemoveHighlight,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6),
+                    child: Icon(
+                      Icons.highlight_remove,
+                      size: 20,
+                      color: Colors.white70,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
