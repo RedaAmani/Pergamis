@@ -86,7 +86,7 @@ class HtmlTextBuilder {
         _buildSpans(child, spans, _styleForTag(tag));
         if (spans.isNotEmpty) {
           final span = TextSpan(children: spans);
-          final blockClean = child.text.replaceAll('\u00AD', '');
+          final blockClean = span.toPlainText().replaceAll('\u00AD', '');
           final blockStart = _pageOffset;
           _pageOffset += blockClean.length;
           _pageTextBuf.write(blockClean);
@@ -110,7 +110,7 @@ class HtmlTextBuilder {
         final text = child.text.trim();
         if (text.isNotEmpty) {
           final span = TextSpan(text: text, style: _baseStyle);
-          final blockClean = text.replaceAll('\u00AD', '');
+          final blockClean = span.toPlainText().replaceAll('\u00AD', '');
           final blockStart = _pageOffset;
           _pageOffset += blockClean.length;
           _pageTextBuf.write(blockClean);

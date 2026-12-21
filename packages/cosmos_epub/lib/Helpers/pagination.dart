@@ -423,128 +423,136 @@ class _HighlightablePageState extends State<_HighlightablePage> {
     return _lastBuilder!.build(widget.pageHtml);
   }
 
+  /// Normalizes text while keeping the original UTF-16 offset of each
+  /// normalized character.
+  ({String text, List<int> offsets}) _normalizeHighlightText(String value) {
+    final units = value.codeUnits;
+    final buffer = StringBuffer();
+    final offsets = <int>[];
+    final whitespace = RegExp(r'[\s\u00A0\u202F]');
+    int? pendingWhitespace;
+
+    for (int i = 0; i < units.length; i++) {
+      final unit = units[i];
+
+      // Ignore soft hyphens inserted for line breaking.
+      if (unit == 0x00AD) continue;
+
+      // Ignore a visible hyphen used only at a line break.
+      if (unit == 0x2D &&
+          i + 1 < units.length &&
+          (units[i + 1] == 0x0A || units[i + 1] == 0x0D)) {
+        if (units[i + 1] == 0x0D &&
+            i + 2 < units.length &&
+            units[i + 2] == 0x0A) {
+          i += 2;
+        } else {
+          i++;
+        }
+        continue;
+      }
+
+      final character = String.fromCharCode(unit);
+
+      if (whitespace.hasMatch(character)) {
+        pendingWhitespace ??= i;
+        continue;
+      }
+
+      if (pendingWhitespace != null && offsets.isNotEmpty) {
+        buffer.write(' ');
+        offsets.add(pendingWhitespace);
+      }
+      pendingWhitespace = null;
+
+      buffer.write(character);
+      offsets.add(i);
+    }
+
+    return (text: buffer.toString(), offsets: offsets);
+  }
+
+  /// Finds the selected text and maps its normalized range back to the
+  /// original page text.
+  (int, int)? _findSelectionRange(String selectedText, String builtText) {
+    final selected = _normalizeHighlightText(selectedText);
+    final source = _normalizeHighlightText(builtText);
+
+    if (selected.text.isEmpty || source.text.isEmpty) return null;
+
+    final paragraphStart =
+        _tappedParagraphEnd > 0 ? _tappedParagraphStart : 0;
+    final paragraphEnd = _tappedParagraphEnd > 0
+        ? _tappedParagraphEnd
+        : builtText.length;
+
+    int searchFrom = 0;
+    int? fallbackStart;
+    int? fallbackEnd;
+
+    while (searchFrom <= source.text.length - selected.text.length) {
+      final index = source.text.indexOf(selected.text, searchFrom);
+      if (index == -1) break;
+
+      final start = source.offsets[index];
+      final end = source.offsets[index + selected.text.length - 1] + 1;
+
+      fallbackStart ??= start;
+      fallbackEnd ??= end;
+
+      if (start >= paragraphStart && end <= paragraphEnd) {
+        return (start, end);
+      }
+
+      searchFrom = index + 1;
+    }
+
+    if (fallbackStart != null && fallbackEnd != null) {
+      return (fallbackStart, fallbackEnd);
+    }
+
+    return null;
+  }
+
   void _addHighlight(String selectedText, Color color) {
     if (selectedText.isEmpty || widget.bookId.isEmpty) return;
 
-    final cleanSelected = selectedText
-        .replaceAll('\u00AD', '')
-        .replaceAll('-\n', '')
-        .replaceAll('\n', ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-    if (cleanSelected.isEmpty) return;
-
     final builtText = _lastBuilder?.lastBuiltCleanText ?? '';
+    if (builtText.isEmpty) return;
 
-    // Search within the tapped paragraph first (accurate for duplicate words)
-    final searchText = cleanSelected.replaceAll('-', '');
-    final searchStart = _tappedParagraphEnd > 0 ? _tappedParagraphStart : 0;
-    final searchEnd =
-        _tappedParagraphEnd > 0 ? _tappedParagraphEnd : builtText.length;
-    final paragraphText = builtText.substring(
-        searchStart.clamp(0, builtText.length),
-        searchEnd.clamp(0, builtText.length));
+    final selected = _normalizeHighlightText(selectedText);
+    final range = _findSelectionRange(selectedText, builtText);
 
-    var localIdx = paragraphText.indexOf(searchText);
-    var idx = localIdx != -1 ? searchStart + localIdx : -1;
+    if (selected.text.isEmpty || range == null) return;
 
-    // Fallback: search full page
-    if (idx == -1) {
-      idx = builtText.indexOf(cleanSelected);
-    }
-    if (idx == -1) {
-      idx = builtText.indexOf(searchText);
-    }
-    if (idx == -1) {
-      final normalizedBuilt = builtText.replaceAll(RegExp(r'\s+'), ' ');
-      final normalizedIdx = normalizedBuilt.indexOf(cleanSelected);
-      if (normalizedIdx == -1) return;
-      int origPos = 0, normPos = 0;
-      while (normPos < normalizedIdx && origPos < builtText.length) {
-        if (RegExp(r'\s').hasMatch(builtText[origPos])) {
-          while (origPos < builtText.length &&
-              RegExp(r'\s').hasMatch(builtText[origPos])) origPos++;
-          normPos++;
-        } else {
-          origPos++;
-          normPos++;
-        }
-      }
-      idx = origPos;
-    }
-
-    final pKey = HighlightModel.makeParagraphKey(builtText);
+    final pageKey = HighlightModel.makeParagraphKey(builtText);
 
     final highlight = HighlightModel(
       id: HighlightModel.generateId(),
       bookId: widget.bookId,
       chapterIndex: widget.chapterIndex,
-      paragraphKey: pKey,
-      startIndex: idx,
-      endIndex: idx + cleanSelected.length,
-      selectedText: cleanSelected,
+      paragraphKey: pageKey,
+      startIndex: range.$1,
+      endIndex: range.$2,
+      selectedText: selected.text,
       colorValue: color.toARGB32(),
     );
 
     HighlightStorage.addOrUpdate(highlight);
+    flip_cache.imageData.clear();
     setState(() {});
   }
 
   HighlightModel? _findSelectedHighlight(String selectedText) {
     if (selectedText.isEmpty || widget.bookId.isEmpty) return null;
 
-    final cleanSelected = selectedText
-        .replaceAll('\u00AD', '')
-        .replaceAll('-\n', '')
-        .replaceAll('\n', ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-
-    if (cleanSelected.isEmpty) return null;
-
     final builtText = _lastBuilder?.lastBuiltCleanText ?? '';
     if (builtText.isEmpty) return null;
 
-    final searchText = cleanSelected.replaceAll('-', '');
-    final searchStart = _tappedParagraphEnd > 0 ? _tappedParagraphStart : 0;
-    final searchEnd =
-        _tappedParagraphEnd > 0 ? _tappedParagraphEnd : builtText.length;
+    final selected = _normalizeHighlightText(selectedText);
+    final range = _findSelectionRange(selectedText, builtText);
 
-    final paragraphText = builtText.substring(
-      searchStart.clamp(0, builtText.length),
-      searchEnd.clamp(0, builtText.length),
-    );
-
-    var localIdx = paragraphText.indexOf(searchText);
-    var idx = localIdx != -1 ? searchStart + localIdx : -1;
-
-    if (idx == -1) {
-      idx = builtText.indexOf(cleanSelected);
-    }
-    if (idx == -1) {
-      idx = builtText.indexOf(searchText);
-    }
-    if (idx == -1) {
-      final normalizedBuilt = builtText.replaceAll(RegExp(r'\s+'), ' ');
-      final normalizedIdx = normalizedBuilt.indexOf(cleanSelected);
-      if (normalizedIdx == -1) return null;
-
-      int origPos = 0;
-      int normPos = 0;
-      while (normPos < normalizedIdx && origPos < builtText.length) {
-        if (RegExp(r'\s').hasMatch(builtText[origPos])) {
-          while (origPos < builtText.length &&
-              RegExp(r'\s').hasMatch(builtText[origPos])) {
-            origPos++;
-          }
-          normPos++;
-        } else {
-          origPos++;
-          normPos++;
-        }
-      }
-      idx = origPos;
-    }
+    if (selected.text.isEmpty || range == null) return null;
 
     final pageKey = HighlightModel.makeParagraphKey(builtText);
     final highlights = HighlightStorage.getParagraphHighlights(
@@ -554,8 +562,11 @@ class _HighlightablePageState extends State<_HighlightablePage> {
     );
 
     for (final highlight in highlights) {
-      if (highlight.startIndex == idx &&
-          highlight.selectedText == cleanSelected) {
+      final storedText = _normalizeHighlightText(highlight.selectedText);
+
+      if (highlight.startIndex == range.$1 &&
+          (highlight.endIndex == range.$2 ||
+              storedText.text == selected.text)) {
         return highlight;
       }
     }
