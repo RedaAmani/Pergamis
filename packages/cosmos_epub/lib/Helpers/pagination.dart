@@ -463,15 +463,12 @@ class _HighlightablePageState extends State<_HighlightablePage> {
   }
 
   HighlightModel? _findSelectedHighlight(String selectedText) {
-    debugPrint('[HIGHLIGHT] Recherche: texte=${selectedText.length} caractères, bookId=${widget.bookId}, chapitre=${widget.chapterIndex}');
     if (selectedText.isEmpty || widget.bookId.isEmpty) {
-      debugPrint('[HIGHLIGHT] Recherche abandonnée: texte vide ou bookId vide');
       return null;
     }
 
     final builtText = _lastBuilder?.lastBuiltCleanText ?? '';
     if (builtText.isEmpty) {
-      debugPrint('[HIGHLIGHT] ÉCHEC: builtText vide');
       return null;
     }
 
@@ -486,11 +483,9 @@ class _HighlightablePageState extends State<_HighlightablePage> {
           : null,
     );
     if (range == null) {
-      debugPrint('[HIGHLIGHT] ÉCHEC: texte sélectionné introuvable dans builtText');
       return null;
     }
 
-    debugPrint('[HIGHLIGHT] Plage trouvée: ${range.$1} à ${range.$2}');
     final pageKey = HighlightModel.makeParagraphKey(builtText);
     final highlights = HighlightStorage.getParagraphHighlights(
       widget.bookId,
@@ -498,21 +493,17 @@ class _HighlightablePageState extends State<_HighlightablePage> {
       pageKey,
     );
 
-    debugPrint('[HIGHLIGHT] pageKey=$pageKey, surlignages chargés=${highlights.length}');
     for (final highlight in highlights) {
-      debugPrint('[HIGHLIGHT] Stocké: id=${highlight.id}, plage=${highlight.startIndex}-${highlight.endIndex}');
       if (HighlightTextMatcher.rangesOverlap(
         range.$1,
         range.$2,
         highlight.startIndex,
         highlight.endIndex,
       )) {
-        debugPrint('[HIGHLIGHT] CORRESPONDANCE: id=${highlight.id}');
         return highlight;
       }
     }
 
-    debugPrint('[HIGHLIGHT] AUCUNE correspondance trouvée');
     return null;
   }
 
@@ -562,17 +553,14 @@ class _HighlightablePageState extends State<_HighlightablePage> {
       child: SelectionArea(
         onSelectionChanged: (content) {
           _lastSelectedText = content?.plainText ?? '';
-          debugPrint('[HIGHLIGHT] SelectionArea: ${content == null ? "NULL" : "${_lastSelectedText.length} caractères"}');
           _selectedHighlight = _lastSelectedText.isEmpty
               ? null
               : _findSelectedHighlight(_lastSelectedText);
         },
         contextMenuBuilder: (context, selectableRegionState) {
-          debugPrint('[HIGHLIGHT] Construction toolbar: texte=${_lastSelectedText.length}, cache=${_selectedHighlight?.id ?? "null"}');
           final selectedHighlight =
               _selectedHighlight ?? _findSelectedHighlight(_lastSelectedText);
 
-          debugPrint('[HIGHLIGHT] Toolbar: suppression=${selectedHighlight?.id ?? "ABSENTE"}');
           return _PageToolbar(
             anchor: selectableRegionState.contextMenuAnchors,
             onCopy: () {
@@ -678,37 +666,49 @@ class _PageToolbar extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  GestureDetector(
-                    onTap: onCopy,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(
-                        Icons.copy,
-                        size: 20,
-                        color: Colors.white70,
+                  Tooltip(
+                    message: 'Copier le texte sélectionné',
+                    waitDuration: const Duration(milliseconds: 500),
+                    child: GestureDetector(
+                      onTap: onCopy,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          Icons.copy,
+                          size: 20,
+                          color: Colors.white70,
+                        ),
                       ),
                     ),
                   ),
-                  GestureDetector(
-                    onTap: onSelectAll,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(
-                        Icons.select_all,
-                        size: 20,
-                        color: Colors.white70,
+                  Tooltip(
+                    message: 'Sélectionner tout le texte',
+                    waitDuration: const Duration(milliseconds: 500),
+                    child: GestureDetector(
+                      onTap: onSelectAll,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(
+                          Icons.select_all,
+                          size: 20,
+                          color: Colors.white70,
+                        ),
                       ),
                     ),
                   ),
                   if (onRemoveHighlight != null)
-                    GestureDetector(
-                      onTap: onRemoveHighlight,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6),
-                        child: Icon(
-                          Icons.highlight_remove,
-                          size: 20,
-                          color: Colors.white70,
+                    Tooltip(
+                      message: 'Supprimer le surlignage',
+                      waitDuration: const Duration(milliseconds: 500),
+                      child: GestureDetector(
+                        onTap: onRemoveHighlight,
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6),
+                          child: Icon(
+                            Icons.highlight_remove,
+                            size: 20,
+                            color: Colors.white70,
+                          ),
                         ),
                       ),
                     ),
