@@ -463,10 +463,17 @@ class _HighlightablePageState extends State<_HighlightablePage> {
   }
 
   HighlightModel? _findSelectedHighlight(String selectedText) {
-    if (selectedText.isEmpty || widget.bookId.isEmpty) return null;
+    debugPrint('[HIGHLIGHT] Recherche: texte=${selectedText.length} caractères, bookId=${widget.bookId}, chapitre=${widget.chapterIndex}');
+    if (selectedText.isEmpty || widget.bookId.isEmpty) {
+      debugPrint('[HIGHLIGHT] Recherche abandonnée: texte vide ou bookId vide');
+      return null;
+    }
 
     final builtText = _lastBuilder?.lastBuiltCleanText ?? '';
-    if (builtText.isEmpty) return null;
+    if (builtText.isEmpty) {
+      debugPrint('[HIGHLIGHT] ÉCHEC: builtText vide');
+      return null;
+    }
 
     final range = HighlightTextMatcher.findRange(
       selectedText,
@@ -478,8 +485,12 @@ class _HighlightablePageState extends State<_HighlightablePage> {
           ? _tappedParagraphEnd
           : null,
     );
-    if (range == null) return null;
+    if (range == null) {
+      debugPrint('[HIGHLIGHT] ÉCHEC: texte sélectionné introuvable dans builtText');
+      return null;
+    }
 
+    debugPrint('[HIGHLIGHT] Plage trouvée: ${range.$1} à ${range.$2}');
     final pageKey = HighlightModel.makeParagraphKey(builtText);
     final highlights = HighlightStorage.getParagraphHighlights(
       widget.bookId,
@@ -487,17 +498,21 @@ class _HighlightablePageState extends State<_HighlightablePage> {
       pageKey,
     );
 
+    debugPrint('[HIGHLIGHT] pageKey=$pageKey, surlignages chargés=${highlights.length}');
     for (final highlight in highlights) {
+      debugPrint('[HIGHLIGHT] Stocké: id=${highlight.id}, plage=${highlight.startIndex}-${highlight.endIndex}');
       if (HighlightTextMatcher.rangesOverlap(
         range.$1,
         range.$2,
         highlight.startIndex,
         highlight.endIndex,
       )) {
+        debugPrint('[HIGHLIGHT] CORRESPONDANCE: id=${highlight.id}');
         return highlight;
       }
     }
 
+    debugPrint('[HIGHLIGHT] AUCUNE correspondance trouvée');
     return null;
   }
 
@@ -547,14 +562,17 @@ class _HighlightablePageState extends State<_HighlightablePage> {
       child: SelectionArea(
         onSelectionChanged: (content) {
           _lastSelectedText = content?.plainText ?? '';
+          debugPrint('[HIGHLIGHT] SelectionArea: ${content == null ? "NULL" : "${_lastSelectedText.length} caractères"}');
           _selectedHighlight = _lastSelectedText.isEmpty
               ? null
               : _findSelectedHighlight(_lastSelectedText);
         },
         contextMenuBuilder: (context, selectableRegionState) {
+          debugPrint('[HIGHLIGHT] Construction toolbar: texte=${_lastSelectedText.length}, cache=${_selectedHighlight?.id ?? "null"}');
           final selectedHighlight =
               _selectedHighlight ?? _findSelectedHighlight(_lastSelectedText);
 
+          debugPrint('[HIGHLIGHT] Toolbar: suppression=${selectedHighlight?.id ?? "ABSENTE"}');
           return _PageToolbar(
             anchor: selectableRegionState.contextMenuAnchors,
             onCopy: () {
