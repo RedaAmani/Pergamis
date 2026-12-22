@@ -1,9 +1,11 @@
-import 'dart:typed_data';
+import 'dart:math' as math;
 
 import 'package:calibre_web_companion/features/reader/data/bookmark_store.dart';
 import 'package:calibre_web_companion/features/reader/presentation/widgets/page_reader_chrome.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
 
 class PdfReaderPage extends StatefulWidget {
@@ -33,6 +35,10 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
   bool _chromeVisible = true;
   Object? _error;
 
+  final Map<int, PhotoViewController> _pageControllers = {};
+  final Map<int, Size> _pageImageSizes = {};
+  Size? _viewportSize;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +50,9 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
   @override
   void dispose() {
+    for (final pageController in _pageControllers.values) {
+      pageController.dispose();
+    }
     _controller.dispose();
     super.dispose();
   }
@@ -51,6 +60,113 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
   void _goTo(int page) {
     if (_pageCount == 0) return;
     _controller.jumpToPage(page.clamp(0, _pageCount - 1) + 1);
+  }
+
+  PhotoViewGalleryPageOptions _buildPdfPage(
+    BuildContext context,
+    Future<PdfPageImage> pageImage,
+    int index,
+    PdfDocument document,
+  ) {
+    final pageController = _pageControllers.putIfAbsent(
+      index,
+      PhotoViewController.new,
+    );
+
+    pageImage
+        .then<void>((image) {
+          if (!mounted || _pageImageSizes.containsKey(index)) return;
+
+          final width = image.width;
+          final height = image.height;
+          final viewport = _viewportSize;
+
+          if (width == null ||
+              height == null ||
+              width <= 0 ||
+              height <= 0 ||
+              viewport == null ||
+              viewport.width <= 0 ||
+              viewport.height <= 0) {
+            return;
+          }
+
+          final imageSize = Size(width.toDouble(), height.toDouble());
+
+          _pageImageSizes[index] = imageSize;
+
+          // Initial display: fit the page to the available width.
+          pageController.scale = viewport.width / imageSize.width;
+        })
+        .catchError((Object error) {
+          debugPrint('PDF page image initialization failed: $error');
+        });
+
+    return PhotoViewGalleryPageOptions(
+      imageProvider: PdfPageImageProvider(pageImage, index, document.id),
+      controller: pageController,
+      minScale: PhotoViewComputedScale.contained,
+      maxScale: PhotoViewComputedScale.covered * 3,
+      initialScale: PhotoViewComputedScale.contained,
+      heroAttributes: PhotoViewHeroAttributes(tag: '${document.id}-$index'),
+    );
+  }
+
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+
+    GestureBinding.instance.pointerSignalResolver.register(event, (
+      resolvedEvent,
+    ) {
+      if (resolvedEvent is! PointerScrollEvent) return;
+
+      final viewport = _viewportSize;
+      final imageSize = _pageImageSizes[_page];
+      final pageController = _pageControllers[_page];
+
+      if (viewport == null || imageSize == null || pageController == null) {
+        return;
+      }
+
+      final delta = resolvedEvent.scrollDelta.dy;
+      if (delta == 0) return;
+
+      if (HardwareKeyboard.instance.isControlPressed) {
+        // Ctrl + wheel: zoom around the center of the page.
+        final currentScale =
+            pageController.scale ?? viewport.width / imageSize.width;
+
+        final fitScale = math.min(
+          viewport.width / imageSize.width,
+          viewport.height / imageSize.height,
+        );
+
+        final coverScale = math.max(
+          viewport.width / imageSize.width,
+          viewport.height / imageSize.height,
+        );
+
+        final factor = delta < 0 ? 1.1 : 1 / 1.1;
+
+        pageController.scale =
+            (currentScale * factor).clamp(fitScale, coverScale * 3).toDouble();
+      } else {
+        // Wheel: vertical movement inside the current page only.
+        final scale = pageController.scale ?? viewport.width / imageSize.width;
+
+        final maxOffset = math.max(
+          0.0,
+          (imageSize.height * scale - viewport.height) / 2,
+        );
+
+        final nextY =
+            (pageController.position.dy - delta)
+                .clamp(-maxOffset, maxOffset)
+                .toDouble();
+
+        pageController.position = Offset(pageController.position.dx, nextY);
+      }
+    });
   }
 
   @override
@@ -79,19 +195,36 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                   ),
                 ),
               )
-              : PdfView(
-                controller: _controller,
-                backgroundDecoration: const BoxDecoration(color: Colors.black),
-                onDocumentLoaded: (document) {
-                  setState(() => _pageCount = document.pagesCount);
-                  widget.onPageChanged(_page, document.pagesCount);
-                },
-                onDocumentError: (error) => setState(() => _error = error),
-                onPageChanged: (page) {
-                  setState(() => _page = page - 1);
-                  if (_pageCount > 0) {
-                    widget.onPageChanged(page - 1, _pageCount);
-                  }
+              : LayoutBuilder(
+                builder: (context, constraints) {
+                  _viewportSize = constraints.biggest;
+
+                  return Listener(
+                    onPointerSignal: _handlePointerSignal,
+                    child: PdfView(
+                      controller: _controller,
+                      backgroundDecoration: const BoxDecoration(
+                        color: Colors.black,
+                      ),
+                      builders: PdfViewBuilders<DefaultBuilderOptions>(
+                        options: const DefaultBuilderOptions(),
+                        pageBuilder: _buildPdfPage,
+                      ),
+                      onDocumentLoaded: (document) {
+                        setState(() => _pageCount = document.pagesCount);
+                        widget.onPageChanged(_page, document.pagesCount);
+                      },
+                      onDocumentError: (error) {
+                        setState(() => _error = error);
+                      },
+                      onPageChanged: (page) {
+                        setState(() => _page = page - 1);
+                        if (_pageCount > 0) {
+                          widget.onPageChanged(page - 1, _pageCount);
+                        }
+                      },
+                    ),
+                  );
                 },
               ),
     );
