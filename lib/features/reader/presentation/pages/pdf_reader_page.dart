@@ -37,6 +37,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
   final Map<int, PhotoViewController> _pageControllers = {};
   final Map<int, Size> _pageImageSizes = {};
+  final Set<int> _initializedPageScales = {};
   Size? _viewportSize;
 
   @override
@@ -75,28 +76,33 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
     pageImage
         .then<void>((image) {
-          if (!mounted || _pageImageSizes.containsKey(index)) return;
+          if (!mounted || _initializedPageScales.contains(index)) return;
 
           final width = image.width;
           final height = image.height;
-          final viewport = _viewportSize;
 
-          if (width == null ||
-              height == null ||
-              width <= 0 ||
-              height <= 0 ||
-              viewport == null ||
-              viewport.width <= 0 ||
-              viewport.height <= 0) {
+          if (width == null || height == null || width <= 0 || height <= 0) {
             return;
           }
 
           final imageSize = Size(width.toDouble(), height.toDouble());
-
           _pageImageSizes[index] = imageSize;
+          _initializedPageScales.add(index);
 
-          // Initial display: fit the page to the available width.
-          pageController.scale = viewport.width / imageSize.width;
+          // PhotoView doit être construit avant l'application de l'échelle.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+
+            final viewport = _viewportSize;
+            if (viewport == null ||
+                viewport.width <= 0 ||
+                viewport.height <= 0) {
+              return;
+            }
+
+            pageController.position = Offset.zero;
+            pageController.scale = viewport.width / imageSize.width;
+          });
         })
         .catchError((Object error) {
           debugPrint('PDF page image initialization failed: $error');
@@ -110,6 +116,30 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
       initialScale: PhotoViewComputedScale.contained,
       heroAttributes: PhotoViewHeroAttributes(tag: '${document.id}-$index'),
     );
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        _goTo(_page - 1);
+        return KeyEventResult.handled;
+
+      case LogicalKeyboardKey.arrowRight:
+        _goTo(_page + 1);
+        return KeyEventResult.handled;
+
+      case LogicalKeyboardKey.arrowUp:
+      case LogicalKeyboardKey.arrowDown:
+        // Ces touches ne doivent pas commander le changement de page.
+        return KeyEventResult.handled;
+
+      default:
+        return KeyEventResult.ignored;
+    }
   }
 
   void _handlePointerSignal(PointerSignalEvent event) {
@@ -199,30 +229,34 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                 builder: (context, constraints) {
                   _viewportSize = constraints.biggest;
 
-                  return Listener(
-                    onPointerSignal: _handlePointerSignal,
-                    child: PdfView(
-                      controller: _controller,
-                      backgroundDecoration: const BoxDecoration(
-                        color: Colors.black,
+                  return Focus(
+                    autofocus: true,
+                    onKeyEvent: _handleKeyEvent,
+                    child: Listener(
+                      onPointerSignal: _handlePointerSignal,
+                      child: PdfView(
+                        controller: _controller,
+                        backgroundDecoration: const BoxDecoration(
+                          color: Colors.black,
+                        ),
+                        builders: PdfViewBuilders<DefaultBuilderOptions>(
+                          options: const DefaultBuilderOptions(),
+                          pageBuilder: _buildPdfPage,
+                        ),
+                        onDocumentLoaded: (document) {
+                          setState(() => _pageCount = document.pagesCount);
+                          widget.onPageChanged(_page, document.pagesCount);
+                        },
+                        onDocumentError: (error) {
+                          setState(() => _error = error);
+                        },
+                        onPageChanged: (page) {
+                          setState(() => _page = page - 1);
+                          if (_pageCount > 0) {
+                            widget.onPageChanged(page - 1, _pageCount);
+                          }
+                        },
                       ),
-                      builders: PdfViewBuilders<DefaultBuilderOptions>(
-                        options: const DefaultBuilderOptions(),
-                        pageBuilder: _buildPdfPage,
-                      ),
-                      onDocumentLoaded: (document) {
-                        setState(() => _pageCount = document.pagesCount);
-                        widget.onPageChanged(_page, document.pagesCount);
-                      },
-                      onDocumentError: (error) {
-                        setState(() => _error = error);
-                      },
-                      onPageChanged: (page) {
-                        setState(() => _page = page - 1);
-                        if (_pageCount > 0) {
-                          widget.onPageChanged(page - 1, _pageCount);
-                        }
-                      },
                     ),
                   );
                 },
