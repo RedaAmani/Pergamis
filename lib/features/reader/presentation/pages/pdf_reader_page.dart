@@ -37,7 +37,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
   final Map<int, PhotoViewController> _pageControllers = {};
   final Map<int, Size> _pageImageSizes = {};
-  final Set<int> _initializedPageScales = {};
+  double _documentZoomFactor = 0.8;
   Size? _viewportSize;
 
   @override
@@ -64,14 +64,10 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
   }
 
   void _scheduleWidthFit(int index) {
-    if (!mounted || _initializedPageScales.contains(index)) return;
+    if (!mounted) return;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          index != _page ||
-          _initializedPageScales.contains(index)) {
-        return;
-      }
+      if (!mounted || index != _page) return;
 
       final viewport = _viewportSize;
       final imageSize = _pageImageSizes[index];
@@ -85,9 +81,11 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
         return;
       }
 
+      // Le facteur de zoom est commun à tout le document.
+      final widthFitScale = viewport.width / imageSize.width;
+
       pageController.position = Offset.zero;
-      pageController.scale = viewport.width / imageSize.width;
-      _initializedPageScales.add(index);
+      pageController.scale = widthFitScale * _documentZoomFactor;
     });
   }
 
@@ -125,8 +123,8 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
     return PhotoViewGalleryPageOptions(
       imageProvider: PdfPageImageProvider(pageImage, index, document.id),
       controller: pageController,
-      minScale: PhotoViewComputedScale.contained,
-      maxScale: PhotoViewComputedScale.covered * 3,
+      minScale: PhotoViewComputedScale.contained * 0.1,
+      maxScale: PhotoViewComputedScale.covered * 5,
       initialScale: PhotoViewComputedScale.contained,
       heroAttributes: PhotoViewHeroAttributes(tag: '${document.id}-$index'),
     );
@@ -203,23 +201,15 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
       if (HardwareKeyboard.instance.isControlPressed) {
         // Ctrl + wheel: zoom around the center of the page.
-        final currentScale =
-            pageController.scale ?? viewport.width / imageSize.width;
-
-        final fitScale = math.min(
-          viewport.width / imageSize.width,
-          viewport.height / imageSize.height,
-        );
-
-        final coverScale = math.max(
-          viewport.width / imageSize.width,
-          viewport.height / imageSize.height,
-        );
-
         final factor = delta < 0 ? 1.1 : 1 / 1.1;
 
-        pageController.scale =
-            (currentScale * factor).clamp(fitScale, coverScale * 3).toDouble();
+        _documentZoomFactor =
+            (_documentZoomFactor * factor).clamp(0.5, 5.0).toDouble();
+
+        final widthFitScale = viewport.width / imageSize.width;
+
+        pageController.position = Offset.zero;
+        pageController.scale = widthFitScale * _documentZoomFactor;
       } else {
         // Wheel: vertical movement inside the current page only.
         _scrollCurrentPage(delta);
@@ -259,6 +249,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
                   return Focus(
                     autofocus: true,
+                    descendantsAreFocusable: false,
                     onKeyEvent: _handleKeyEvent,
                     child: Listener(
                       onPointerSignal: _handlePointerSignal,
