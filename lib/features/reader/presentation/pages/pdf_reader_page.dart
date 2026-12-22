@@ -182,9 +182,44 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
     pageController.position = Offset(pageController.position.dx, nextY);
   }
 
+  void _changeDocumentZoom(double factor) {
+    final viewport = _viewportSize;
+    final imageSize = _pageImageSizes[_page];
+    final pageController = _pageControllers[_page];
+
+    if (viewport == null || imageSize == null || pageController == null) {
+      return;
+    }
+
+    _documentZoomFactor =
+        (_documentZoomFactor * factor).clamp(0.5, 5.0).toDouble();
+
+    final widthFitScale = viewport.width / imageSize.width;
+
+    pageController.position = Offset.zero;
+    pageController.scale = widthFitScale * _documentZoomFactor;
+  }
+
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
+    }
+
+    // Zoom avant avec + ou le pavé numérique.
+    if (event.character == '+' ||
+        event.logicalKey == LogicalKeyboardKey.numpadAdd ||
+        (event.logicalKey == LogicalKeyboardKey.equal &&
+            HardwareKeyboard.instance.isShiftPressed)) {
+      _changeDocumentZoom(1.1);
+      return KeyEventResult.handled;
+    }
+
+    // Zoom arrière avec - ou le pavé numérique.
+    if (event.character == '-' ||
+        event.logicalKey == LogicalKeyboardKey.minus ||
+        event.logicalKey == LogicalKeyboardKey.numpadSubtract) {
+      _changeDocumentZoom(1 / 1.1);
+      return KeyEventResult.handled;
     }
 
     switch (event.logicalKey) {
