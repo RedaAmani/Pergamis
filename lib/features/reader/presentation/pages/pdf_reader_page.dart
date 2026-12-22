@@ -63,6 +63,34 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
     _controller.jumpToPage(page.clamp(0, _pageCount - 1) + 1);
   }
 
+  void _scheduleWidthFit(int index) {
+    if (!mounted || _initializedPageScales.contains(index)) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          index != _page ||
+          _initializedPageScales.contains(index)) {
+        return;
+      }
+
+      final viewport = _viewportSize;
+      final imageSize = _pageImageSizes[index];
+      final pageController = _pageControllers[index];
+
+      if (viewport == null ||
+          imageSize == null ||
+          pageController == null ||
+          viewport.width <= 0 ||
+          viewport.height <= 0) {
+        return;
+      }
+
+      pageController.position = Offset.zero;
+      pageController.scale = viewport.width / imageSize.width;
+      _initializedPageScales.add(index);
+    });
+  }
+
   PhotoViewGalleryPageOptions _buildPdfPage(
     BuildContext context,
     Future<PdfPageImage> pageImage,
@@ -76,7 +104,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
     pageImage
         .then<void>((image) {
-          if (!mounted || _initializedPageScales.contains(index)) return;
+          if (!mounted || _pageImageSizes.containsKey(index)) return;
 
           final width = image.width;
           final height = image.height;
@@ -85,24 +113,10 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
             return;
           }
 
-          final imageSize = Size(width.toDouble(), height.toDouble());
-          _pageImageSizes[index] = imageSize;
-          _initializedPageScales.add(index);
+          _pageImageSizes[index] = Size(width.toDouble(), height.toDouble());
 
-          // PhotoView doit être construit avant l'application de l'échelle.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-
-            final viewport = _viewportSize;
-            if (viewport == null ||
-                viewport.width <= 0 ||
-                viewport.height <= 0) {
-              return;
-            }
-
-            pageController.position = Offset.zero;
-            pageController.scale = viewport.width / imageSize.width;
-          });
+          // L'échelle sera appliquée lorsque cette page sera affichée.
+          _scheduleWidthFit(index);
         })
         .catchError((Object error) {
           debugPrint('PDF page image initialization failed: $error');
@@ -116,6 +130,29 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
       initialScale: PhotoViewComputedScale.contained,
       heroAttributes: PhotoViewHeroAttributes(tag: '${document.id}-$index'),
     );
+  }
+
+  void _scrollCurrentPage(double delta) {
+    final viewport = _viewportSize;
+    final imageSize = _pageImageSizes[_page];
+    final pageController = _pageControllers[_page];
+
+    if (viewport == null || imageSize == null || pageController == null) {
+      return;
+    }
+
+    final scale = pageController.scale ?? viewport.width / imageSize.width;
+    final maxOffset = math.max(
+      0.0,
+      (imageSize.height * scale - viewport.height) / 2,
+    );
+
+    final nextY =
+        (pageController.position.dy - delta)
+            .clamp(-maxOffset, maxOffset)
+            .toDouble();
+
+    pageController.position = Offset(pageController.position.dx, nextY);
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
@@ -133,8 +170,11 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
         return KeyEventResult.handled;
 
       case LogicalKeyboardKey.arrowUp:
+        _scrollCurrentPage(-80);
+        return KeyEventResult.handled;
+
       case LogicalKeyboardKey.arrowDown:
-        // Ces touches ne doivent pas commander le changement de page.
+        _scrollCurrentPage(80);
         return KeyEventResult.handled;
 
       default:
@@ -182,19 +222,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
             (currentScale * factor).clamp(fitScale, coverScale * 3).toDouble();
       } else {
         // Wheel: vertical movement inside the current page only.
-        final scale = pageController.scale ?? viewport.width / imageSize.width;
-
-        final maxOffset = math.max(
-          0.0,
-          (imageSize.height * scale - viewport.height) / 2,
-        );
-
-        final nextY =
-            (pageController.position.dy - delta)
-                .clamp(-maxOffset, maxOffset)
-                .toDouble();
-
-        pageController.position = Offset(pageController.position.dx, nextY);
+        _scrollCurrentPage(delta);
       }
     });
   }
@@ -251,9 +279,12 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
                           setState(() => _error = error);
                         },
                         onPageChanged: (page) {
-                          setState(() => _page = page - 1);
+                          final newPage = page - 1;
+                          setState(() => _page = newPage);
+                          _scheduleWidthFit(newPage);
+
                           if (_pageCount > 0) {
-                            widget.onPageChanged(page - 1, _pageCount);
+                            widget.onPageChanged(newPage, _pageCount);
                           }
                         },
                       ),
