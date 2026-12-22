@@ -38,6 +38,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
   final Map<int, PhotoViewController> _pageControllers = {};
   final Map<int, Size> _pageImageSizes = {};
   double _documentZoomFactor = 0.8;
+  int _pageLayoutGeneration = 0;
   Size? _viewportSize;
 
   @override
@@ -66,27 +67,53 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
   void _scheduleWidthFit(int index) {
     if (!mounted) return;
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || index != _page) return;
+    final generation = ++_pageLayoutGeneration;
 
-      final viewport = _viewportSize;
-      final imageSize = _pageImageSizes[index];
-      final pageController = _pageControllers[index];
+    void applyPageLayout(int remainingAttempts) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || generation != _pageLayoutGeneration || index != _page) {
+          return;
+        }
 
-      if (viewport == null ||
-          imageSize == null ||
-          pageController == null ||
-          viewport.width <= 0 ||
-          viewport.height <= 0) {
-        return;
-      }
+        final viewport = _viewportSize;
+        final imageSize = _pageImageSizes[index];
+        final pageController = _pageControllers[index];
 
-      // Le facteur de zoom est commun à tout le document.
-      final widthFitScale = viewport.width / imageSize.width;
+        if (viewport == null ||
+            imageSize == null ||
+            pageController == null ||
+            viewport.width <= 0 ||
+            viewport.height <= 0) {
+          if (remainingAttempts > 0) {
+            applyPageLayout(remainingAttempts - 1);
+          }
+          return;
+        }
 
-      pageController.position = Offset.zero;
-      pageController.scale = widthFitScale * _documentZoomFactor;
-    });
+        // Appliquer le facteur de zoom commun au document.
+        final scale = (viewport.width / imageSize.width) * _documentZoomFactor;
+
+        // Positionner le haut de la page en haut de la zone visible.
+        final maxOffset = math.max(
+          0.0,
+          (imageSize.height * scale - viewport.height) / 2,
+        );
+
+        // Modifier l'échelle et la position dans une seule mise à jour.
+        pageController.updateMultiple(
+          scale: scale,
+          position: Offset(0, -maxOffset),
+        );
+
+        // Laisser PhotoView terminer son initialisation avant de considérer
+        // la mise en page comme stabilisée.
+        if (remainingAttempts > 0) {
+          applyPageLayout(remainingAttempts - 1);
+        }
+      });
+    }
+
+    applyPageLayout(3);
   }
 
   PhotoViewGalleryPageOptions _buildPdfPage(
@@ -113,8 +140,10 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
           _pageImageSizes[index] = Size(width.toDouble(), height.toDouble());
 
-          // L'échelle sera appliquée lorsque cette page sera affichée.
-          _scheduleWidthFit(index);
+          // Ne programmer le réglage que pour la page actuellement affichée.
+          if (index == _page) {
+            _scheduleWidthFit(index);
+          }
         })
         .catchError((Object error) {
           debugPrint('PDF page image initialization failed: $error');
