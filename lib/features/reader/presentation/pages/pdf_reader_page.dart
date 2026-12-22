@@ -102,7 +102,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
         // Modifier l'échelle et la position dans une seule mise à jour.
         pageController.updateMultiple(
           scale: scale,
-          position: Offset(0, -maxOffset),
+          position: Offset(0, maxOffset),
         );
 
         // Laisser PhotoView terminer son initialisation avant de considérer
