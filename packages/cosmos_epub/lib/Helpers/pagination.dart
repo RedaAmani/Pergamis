@@ -129,6 +129,9 @@ class PagingWidget extends StatefulWidget {
   final String bookId;
   final int chapterIndex;
   final String rawFontFamily;
+  final String copySelectedTextLabel;
+  final String selectAllTextLabel;
+  final String removeHighlightLabel;
   final Color accentColor;
   final Color backgroundColor;
   final String chapterTitle;
@@ -157,6 +160,9 @@ class PagingWidget extends StatefulWidget {
     this.bookId = '',
     this.chapterIndex = 0,
     this.rawFontFamily = 'Segoe',
+    this.copySelectedTextLabel = 'Copy selected text',
+    this.selectAllTextLabel = 'Select all text',
+    this.removeHighlightLabel = 'Remove highlight',
     this.accentColor = Colors.indigoAccent,
     this.backgroundColor = Colors.white,
     this.style = const TextStyle(
@@ -563,6 +569,9 @@ class _HighlightablePageState extends State<_HighlightablePage> {
 
           return _PageToolbar(
             anchor: selectableRegionState.contextMenuAnchors,
+            copySelectedTextLabel: widget.copySelectedTextLabel,
+            selectAllTextLabel: widget.selectAllTextLabel,
+            removeHighlightLabel: widget.removeHighlightLabel,
             onCopy: () {
               selectableRegionState
                   .copySelection(SelectionChangedCause.toolbar);
@@ -616,6 +625,9 @@ class _HighlightablePageState extends State<_HighlightablePage> {
 /// Page-level toolbar with highlight colors + copy + select all.
 class _PageToolbar extends StatelessWidget {
   final TextSelectionToolbarAnchors anchor;
+  final String copySelectedTextLabel;
+  final String selectAllTextLabel;
+  final String removeHighlightLabel;
   final VoidCallback onCopy;
   final VoidCallback onSelectAll;
   final void Function(Color) onColorSelected;
@@ -623,6 +635,9 @@ class _PageToolbar extends StatelessWidget {
 
   const _PageToolbar({
     required this.anchor,
+    required this.copySelectedTextLabel,
+    required this.selectAllTextLabel,
+    required this.removeHighlightLabel,
     required this.onCopy,
     required this.onSelectAll,
     required this.onColorSelected,
@@ -631,93 +646,100 @@ class _PageToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AdaptiveTextSelectionToolbar(
-      anchors: anchor,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+    final iconColor = isAndroid
+        ? (Theme.of(context).brightness == Brightness.dark
+            ? Colors.white
+            : Colors.black87)
+        : Colors.white70;
+
+    Widget actionButton({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+    }) {
+      final button = GestureDetector(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Icon(icon, size: 20, color: iconColor),
+        ),
+      );
+
+      if (isAndroid) return button;
+
+      return Tooltip(
+        message: label,
+        waitDuration: const Duration(milliseconds: 500),
+        child: button,
+      );
+    }
+
+    final toolbarContent = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 0,
+            runSpacing: 6,
             children: [
-              Wrap(
-                spacing: 0,
-                runSpacing: 6,
-                children: [
-                  ...highlightColors.map((color) => GestureDetector(
-                        onTap: () => onColorSelected(color),
-                        child: Container(
-                          width: 26,
-                          height: 26,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white54,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      )),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Tooltip(
-                    message: 'Copier le texte sélectionné',
-                    waitDuration: const Duration(milliseconds: 500),
-                    child: GestureDetector(
-                      onTap: onCopy,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6),
-                        child: Icon(
-                          Icons.copy,
-                          size: 20,
-                          color: Colors.white70,
+              ...highlightColors.map((color) => GestureDetector(
+                    onTap: () => onColorSelected(color),
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white54,
+                          width: 1.5,
                         ),
                       ),
                     ),
-                  ),
-                  Tooltip(
-                    message: 'Sélectionner tout le texte',
-                    waitDuration: const Duration(milliseconds: 500),
-                    child: GestureDetector(
-                      onTap: onSelectAll,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6),
-                        child: Icon(
-                          Icons.select_all,
-                          size: 20,
-                          color: Colors.white70,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (onRemoveHighlight != null)
-                    Tooltip(
-                      message: 'Supprimer le surlignage',
-                      waitDuration: const Duration(milliseconds: 500),
-                      child: GestureDetector(
-                        onTap: onRemoveHighlight,
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6),
-                          child: Icon(
-                            Icons.highlight_remove,
-                            size: 20,
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+                  )),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              actionButton(
+                icon: Icons.copy,
+                label: copySelectedTextLabel,
+                onTap: onCopy,
+              ),
+              actionButton(
+                icon: Icons.select_all,
+                label: selectAllTextLabel,
+                onTap: onSelectAll,
+              ),
+              if (onRemoveHighlight != null)
+                actionButton(
+                  icon: Icons.highlight_remove,
+                  label: removeHighlightLabel,
+                  onTap: onRemoveHighlight!,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (isAndroid) {
+      return TextSelectionToolbar(
+        anchorAbove: anchor.primaryAnchor,
+        anchorBelow: anchor.secondaryAnchor ?? anchor.primaryAnchor,
+        children: [toolbarContent],
+      );
+    }
+
+    return AdaptiveTextSelectionToolbar(
+      anchors: anchor,
+      children: [toolbarContent],
     );
   }
 }

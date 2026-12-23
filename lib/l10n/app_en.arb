@@ -659,5 +659,8 @@
   "metadataStatusBlocked": "Blocked by the source",
   "metadataStatusMissingKey": "API key missing",
   "metadataStatusError": "Error",
-  "unsupportedUploadFormat": "Unsupported file type. Allowed: {formats}"
+  "unsupportedUploadFormat": "Unsupported file type. Allowed: {formats}",
+  "epubToolbarCopySelectedText": "Copy selected text",
+  "epubToolbarSelectAllText": "Select all text",
+  "epubToolbarRemoveHighlight": "Remove highlight"
 }

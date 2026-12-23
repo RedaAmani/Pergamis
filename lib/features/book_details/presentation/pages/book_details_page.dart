@@ -305,6 +305,9 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
         accentColor: Theme.of(context).colorScheme.primary,
         bookmarkSource: StoreEpubBookmarkSource.forBook(bookUuid),
         bookmarkLabels: epubBookmarkLabels(localization),
+        copySelectedTextLabel: localization.epubToolbarCopySelectedText,
+        selectAllTextLabel: localization.epubToolbarSelectAllText,
+        removeHighlightLabel: localization.epubToolbarRemoveHighlight,
         onPageFlip: (currentPage, totalPages) {
           _scheduleReaderProgressSync(bookUuid);
         },

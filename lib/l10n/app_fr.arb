@@ -654,5 +654,8 @@
     "metadataStatusRateLimited": "Limitation de débit",
     "metadataStatusBlocked": "Bloqué par la source",
     "metadataStatusMissingKey": "Clé API manquante",
-    "metadataStatusError": "Erreur"
+    "metadataStatusError": "Erreur",
+  "epubToolbarCopySelectedText": "Copier le texte sélectionné",
+  "epubToolbarSelectAllText": "Sélectionner tout le texte",
+  "epubToolbarRemoveHighlight": "Supprimer le surlignage"
 }

@@ -1,5 +1,5 @@
 name: calibre_web_companion
-description: 'A calibre web (automated) companion app.'
+description: 'Pergamis, a companion app for Calibre-Web and compatible libraries.'
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -92,9 +92,9 @@ dependency_overrides:
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
-flutter_launcher_icons:
-  android: 'launcher_icon'
-  ios: true
+flutter_icons:
+  android: true
+  ios: false
   image_path: 'docs/icon/icon.png'
   remove_alpha_ios: true
   min_sdk_android: 21

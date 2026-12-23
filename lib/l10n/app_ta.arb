@@ -516,5 +516,8 @@
     "inMagicShelves": "மேசிக் அலமாரிகளில்",
     "magicRulesLoadFailed": "தற்போதைய விதிகளை ஏற்ற முடியவில்லை (சர்வர் நேரம் முடிந்தது). நீங்கள் அவற்றை மீண்டும் உருவாக்கி சேமிக்கலாம்.",
     "tapToChangeIcon": "மாற்ற தட்டவும்",
-    "change": "மாற்றவும்"
+    "change": "மாற்றவும்",
+  "epubToolbarCopySelectedText": "தேர்ந்தெடுத்த உரையை நகலெடு",
+  "epubToolbarSelectAllText": "அனைத்து உரையையும் தேர்ந்தெடு",
+  "epubToolbarRemoveHighlight": "தனிப்படுத்தலை அகற்று"
 }

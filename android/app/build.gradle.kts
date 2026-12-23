@@ -27,7 +27,7 @@ require(detStoreFile != null) { "storeFile not found in key.properties file." }
 require(detStorePassword != null) { "storePassword not found in key.properties file." }
 
 android {
-    namespace = "de.doen1el.calibreWebCompanion"
+    namespace = "io.github.redaamani.pergamis"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
 
@@ -37,7 +37,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.doen1el.calibreWebCompanion"
+        applicationId = "io.github.redaamani.pergamis"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // iOS appends the same "3" to its build number (Info.plist,
@@ -45,7 +45,7 @@ android {
         versionCode = flutter.versionCode * 10 + 3
         versionName = flutter.versionName
 
-        manifestPlaceholders["appLabel"] = "Calibre Web Companion"
+        manifestPlaceholders["appLabel"] = "Pergamis"
     }
 
     dependenciesInfo {
@@ -66,11 +66,7 @@ android {
 
     buildTypes {
         getByName("debug") {
-            // Own applicationId so a local debug build installs next to the
-            // release app instead of replacing it.
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
-            manifestPlaceholders["appLabel"] = "CWC Debug"
+            manifestPlaceholders["appLabel"] = "Pergamis"
 
             isMinifyEnabled = true
             isShrinkResources = true

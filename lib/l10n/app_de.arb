@@ -646,5 +646,8 @@
   "metadataStatusBlocked": "Von der Quelle blockiert",
   "metadataStatusMissingKey": "API-Schlüssel fehlt",
   "metadataStatusError": "Fehler",
-  "unsupportedUploadFormat": "Nicht unterstützter Dateityp. Erlaubt: {formats}"
+  "unsupportedUploadFormat": "Nicht unterstützter Dateityp. Erlaubt: {formats}",
+  "epubToolbarCopySelectedText": "Ausgewählten Text kopieren",
+  "epubToolbarSelectAllText": "Gesamten Text auswählen",
+  "epubToolbarRemoveHighlight": "Hervorhebung entfernen"
 }

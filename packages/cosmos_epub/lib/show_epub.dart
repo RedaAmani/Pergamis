@@ -61,6 +61,9 @@ class ShowEpub extends StatefulWidget {
   final Function(double percentage, int spineIndex)? onProgressChanged;
   final EpubBookmarkSource? bookmarkSource;
   final EpubBookmarkLabels bookmarkLabels;
+  final String copySelectedTextLabel;
+  final String selectAllTextLabel;
+  final String removeHighlightLabel;
 
   ShowEpub({
     super.key,
@@ -76,6 +79,9 @@ class ShowEpub extends StatefulWidget {
     this.onProgressChanged,
     this.bookmarkSource,
     this.bookmarkLabels = const EpubBookmarkLabels(),
+    this.copySelectedTextLabel = 'Copy selected text',
+    this.selectAllTextLabel = 'Select all text',
+    this.removeHighlightLabel = 'Remove highlight',
   });
 
   @override
@@ -675,6 +681,12 @@ class ShowEpubState extends State<ShowEpub> {
                                           bookId: bookId,
                                           chapterIndex: currentChapterIndex,
                                           rawFontFamily: selectedTextStyle,
+                                          copySelectedTextLabel:
+                                              widget.copySelectedTextLabel,
+                                          selectAllTextLabel:
+                                              widget.selectAllTextLabel,
+                                          removeHighlightLabel:
+                                              widget.removeHighlightLabel,
                                           accentColor: widget.accentColor,
                                           backgroundColor: backColor,
                                           lastWidget: null,

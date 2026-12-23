@@ -1,4 +1,4 @@
-package de.doen1el.calibreWebCompanion
+package io.github.redaamani.pergamis
 
 import io.flutter.embedding.android.FlutterActivity
 

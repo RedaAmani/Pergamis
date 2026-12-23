@@ -472,5 +472,8 @@
     "downloadingBook": "",
     "archivedBookFailed": "",
     "bookDetailsAllSectionsDisabledDescription": "",
-    "syncsReadingProgress": ""
+    "syncsReadingProgress": "",
+  "epubToolbarCopySelectedText": "Kopeeri valitud tekst",
+  "epubToolbarSelectAllText": "Vali kogu tekst",
+  "epubToolbarRemoveHighlight": "Eemalda esiletõst"
 }

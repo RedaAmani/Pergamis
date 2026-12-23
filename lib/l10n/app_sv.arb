@@ -655,5 +655,8 @@
     "metadataStatusBlocked": "Blockerad av källa",
     "metadataStatusMissingKey": "API nyckel saknas",
     "metadataStatusError": "Fel",
-    "unsupportedUploadFormat": "Filtyp som inte stöds. Tillåtna: {formats}"
+    "unsupportedUploadFormat": "Filtyp som inte stöds. Tillåtna: {formats}",
+  "epubToolbarCopySelectedText": "Kopiera markerad text",
+  "epubToolbarSelectAllText": "Markera all text",
+  "epubToolbarRemoveHighlight": "Ta bort markering"
 }

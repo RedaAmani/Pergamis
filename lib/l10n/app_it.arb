@@ -561,5 +561,8 @@
     "widgetTapAction": "Al tocco sul widget",
     "widgetTapActionDescription": "Scegli cosa aprire quando tocchi un libro nella schermata Home.",
     "widgetActionBookDetails": "Apri dettagli libro",
-    "widgetActionInternalReader": "Apri nel lettore integrato"
+    "widgetActionInternalReader": "Apri nel lettore integrato",
+  "epubToolbarCopySelectedText": "Copia il testo selezionato",
+  "epubToolbarSelectAllText": "Seleziona tutto il testo",
+  "epubToolbarRemoveHighlight": "Rimuovi evidenziazione"
 }

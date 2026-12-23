@@ -487,5 +487,8 @@
     "selectMetadataToImport": "选择要导入的元数据",
     "providers": "服务提供商",
     "schemaCustom": "自定义路径",
-    "downloadPathTemplate": "路径示例"
+    "downloadPathTemplate": "路径示例",
+  "epubToolbarCopySelectedText": "复制所选文本",
+  "epubToolbarSelectAllText": "选择全部文本",
+  "epubToolbarRemoveHighlight": "删除高亮"
 }

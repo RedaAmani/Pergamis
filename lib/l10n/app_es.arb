@@ -656,5 +656,8 @@
     "internalReaderUnsupportedFormat": "El lector interno admite EPUB, PDF y CBZ. Formatos disponibles: {formats}",
     "readerCacheDescription": "Los libros abiertos en el lector interno permanecen en el dispositivo, se abren al instante la próxima vez y están disponibles sin conexión. Los más antiguos se eliminan cuando se alcanza el límite.",
     "opdsReadOnlyHint": "OPDS te permite buscar, descargar y leer libros. La edición de metadatos, estantes y estado de lectura requiere un inicio de sesión directo: para Calibre-Web o sus bifurcaciones, use la pestaña \"Calibre Web\".",
-    "metadataStatusRateLimited": "Proporción limitada"
+    "metadataStatusRateLimited": "Proporción limitada",
+  "epubToolbarCopySelectedText": "Copiar el texto seleccionado",
+  "epubToolbarSelectAllText": "Seleccionar todo el texto",
+  "epubToolbarRemoveHighlight": "Eliminar el resaltado"
 }

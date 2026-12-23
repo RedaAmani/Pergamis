@@ -655,5 +655,8 @@
     "metadataStatusMissingKey": "Falta la clau d'API",
     "metadataStatusError": "Error",
     "showBookDetailsOnCovers": "Mostra títol i autor",
-    "unsupportedUploadFormat": "Format de fitxer no admès. S'admet: {formats}"
+    "unsupportedUploadFormat": "Format de fitxer no admès. S'admet: {formats}",
+  "epubToolbarCopySelectedText": "Copia el text seleccionat",
+  "epubToolbarSelectAllText": "Selecciona tot el text",
+  "epubToolbarRemoveHighlight": "Elimina el ressaltat"
 }

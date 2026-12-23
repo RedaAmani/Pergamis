@@ -81,6 +81,9 @@ class CosmosEpub {
     Function(double percentage, int spineIndex)? onProgressChanged,
     EpubBookmarkSource? bookmarkSource,
     EpubBookmarkLabels bookmarkLabels = const EpubBookmarkLabels(),
+    String copySelectedTextLabel = 'Copy selected text',
+    String selectAllTextLabel = 'Select all text',
+    String removeHighlightLabel = 'Remove highlight',
   }) async {
     EpubBook epubBook = await EpubReader.readBook(bytes);
     if (!context.mounted) return;
@@ -98,6 +101,9 @@ class CosmosEpub {
       onProgressChanged: onProgressChanged,
       bookmarkSource: bookmarkSource,
       bookmarkLabels: bookmarkLabels,
+      copySelectedTextLabel: copySelectedTextLabel,
+      selectAllTextLabel: selectAllTextLabel,
+      removeHighlightLabel: removeHighlightLabel,
     );
   }
 
@@ -241,6 +247,9 @@ class CosmosEpub {
     Function(double percentage, int spineIndex)? onProgressChanged,
     EpubBookmarkSource? bookmarkSource,
     EpubBookmarkLabels bookmarkLabels = const EpubBookmarkLabels(),
+    String copySelectedTextLabel = 'Copy selected text',
+    String selectAllTextLabel = 'Select all text',
+    String removeHighlightLabel = 'Remove highlight',
   }) async {
     _checkInitialization();
 
@@ -266,6 +275,9 @@ class CosmosEpub {
           onProgressChanged: onProgressChanged,
           bookmarkSource: bookmarkSource,
           bookmarkLabels: bookmarkLabels,
+          copySelectedTextLabel: copySelectedTextLabel,
+          selectAllTextLabel: selectAllTextLabel,
+          removeHighlightLabel: removeHighlightLabel,
         );
       },
     );

@@ -653,5 +653,8 @@
     "unsupportedUploadFormat": "Nem támogatott fájltípus. Megengedett: {formats}",
     "downloadPathTemplate": "Útvonal-sablon",
     "readerContents": "Tartalom",
-    "metadataStatusBlocked": "A forrás blokkolta"
+    "metadataStatusBlocked": "A forrás blokkolta",
+  "epubToolbarCopySelectedText": "Kijelölt szöveg másolása",
+  "epubToolbarSelectAllText": "Összes szöveg kijelölése",
+  "epubToolbarRemoveHighlight": "Kiemelés eltávolítása"
 }

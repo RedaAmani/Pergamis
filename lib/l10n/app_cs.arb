@@ -613,5 +613,8 @@
     "diagHintCloudflareTokenRejected": "Servisní token Cloudflare Access je nastaven, ale Cloudflare stále přesměrovává na svou přihlašovací stránku. Zkontrolujte, zda pravidlo Access pro tuto aplikaci obsahuje daný token (Action: Service Auth), zda ID klienta končí na „.access“ a zda nejsou ID a tajný klíč prohozené.",
     "customColumns": "Vlastní sloupce",
     "yes": "Ano",
-    "no": "Ne"
+    "no": "Ne",
+  "epubToolbarCopySelectedText": "Kopírovat vybraný text",
+  "epubToolbarSelectAllText": "Vybrat všechen text",
+  "epubToolbarRemoveHighlight": "Odstranit zvýraznění"
 }

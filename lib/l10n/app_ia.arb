@@ -1,1 +1,5 @@
-{}
+{
+  "epubToolbarCopySelectedText": "Copiar le texto selectionate",
+  "epubToolbarSelectAllText": "Selectionar tote le texto",
+  "epubToolbarRemoveHighlight": "Remover le evidentia"
+}

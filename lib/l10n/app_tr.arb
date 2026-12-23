@@ -472,5 +472,8 @@
     "archivedBookFailed": "",
     "bookDetailsAllSectionsDisabledDescription": "",
     "failed": "",
-    "syncsReadingProgress": ""
+    "syncsReadingProgress": "",
+  "epubToolbarCopySelectedText": "Seçili metni kopyala",
+  "epubToolbarSelectAllText": "Tüm metni seç",
+  "epubToolbarRemoveHighlight": "Vurgulamayı kaldır"
 }

@@ -613,5 +613,8 @@
     "yes": "Так",
     "no": "Ні",
     "downloaderUseSsoSession": "Використ. сесію SSO для завантажувача",
-    "downloaderUseSsoSessionDescription": "Надсилати куки для входу SSO (напр., Authelia, Authentik) з запитами завантажувача. Увімкніть це, якщо завантажувач знаходиться за тим же проксі авторизації, що й Calibre-Web."
+    "downloaderUseSsoSessionDescription": "Надсилати куки для входу SSO (напр., Authelia, Authentik) з запитами завантажувача. Увімкніть це, якщо завантажувач знаходиться за тим же проксі авторизації, що й Calibre-Web.",
+  "epubToolbarCopySelectedText": "Копіювати виділений текст",
+  "epubToolbarSelectAllText": "Вибрати весь текст",
+  "epubToolbarRemoveHighlight": "Видалити виділення"
 }
