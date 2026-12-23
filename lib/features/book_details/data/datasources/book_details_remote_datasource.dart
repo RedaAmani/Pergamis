@@ -660,7 +660,7 @@ class BookDetailsRemoteDatasource {
   ) async {
     if (legacyName == fileName) return null;
     final legacyFile = File(path.join(directory.path, legacyName));
-    if (!await legacyFile.exists()) return null;
+    if (!legacyFile.existsSync()) return null;
     try {
       final renamed = await legacyFile.rename(
         path.join(directory.path, fileName),
@@ -904,7 +904,7 @@ class BookDetailsRemoteDatasource {
       String legacyBaseName = safeTitle;
 
       final rootDirectory = Directory(selectedDirectory);
-      if (!await rootDirectory.exists()) {
+      if (!rootDirectory.existsSync()) {
         throw Exception(
           'Download directory does not exist: $selectedDirectory',
         );
@@ -1023,7 +1023,7 @@ class BookDetailsRemoteDatasource {
 
       var destinationFile = File(path.join(targetDir.path, fileName));
 
-      if (reuseExistingFile && await destinationFile.exists()) {
+      if (reuseExistingFile && destinationFile.existsSync()) {
         logger.w('File already exists: $fileName');
         return destinationFile.path;
       }
@@ -1057,7 +1057,7 @@ class BookDetailsRemoteDatasource {
             fileName,
           );
           final existing = File(path.join(targetDir.path, fileName));
-          if (reuseExistingFile && await existing.exists()) {
+          if (reuseExistingFile && existing.existsSync()) {
             logger.w('File already exists: $fileName');
             await response.stream.listen(null).cancel();
             return existing.path;
@@ -1085,14 +1085,14 @@ class BookDetailsRemoteDatasource {
           tempFile,
           progressCallback,
         );
-        if (await destinationFile.exists()) await destinationFile.delete();
+        if (destinationFile.existsSync()) await destinationFile.delete();
         final savedFile = await tempFile.rename(destinationFile.path);
         logger.i(
           'Download complete: ${savedFile.path} with $receivedBytes bytes',
         );
         return savedFile.path;
       } finally {
-        if (await tempFile.exists()) await tempFile.delete();
+        if (tempFile.existsSync()) await tempFile.delete();
       }
     } catch (e) {
       logger.e('Exception while downloading book: $e');
@@ -1161,7 +1161,7 @@ class BookDetailsRemoteDatasource {
           format: format,
           progressCallback: progressCallback,
         );
-        if (!await File(durablePath).exists()) {
+        if (!File(durablePath).existsSync()) {
           logger.e('Downloaded file is not available: $durablePath');
           return false;
         }
@@ -1191,7 +1191,7 @@ class BookDetailsRemoteDatasource {
   }) async {
     try {
       final file = File(path);
-      if (!await file.exists()) {
+      if (!file.existsSync()) {
         logger.e('Local file is not available: $path');
         return false;
       }
@@ -1421,7 +1421,7 @@ class BookDetailsRemoteDatasource {
       }
 
       final file = File(path);
-      if (!await file.exists()) return null;
+      if (!file.existsSync()) return null;
       final name = file.uri.pathSegments.last;
       if (!matchesFormat(name)) {
         logger.i('Local copy "$name" is not $format — will stream.');

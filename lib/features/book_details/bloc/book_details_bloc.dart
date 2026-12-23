@@ -729,7 +729,7 @@ class BookDetailsBloc extends Bloc<BookDetailsEvent, BookDetailsState> {
         }
 
         final downloadedFile = File(localFilePath);
-        if (!await downloadedFile.exists()) {
+        if (!downloadedFile.existsSync()) {
           throw Exception('Downloaded file could not be read from device');
         }
 
