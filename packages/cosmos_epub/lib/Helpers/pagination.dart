@@ -1,5 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart';
+
 import 'package:cosmos_epub/Component/highlight_toolbar.dart';
 import 'package:cosmos_epub/Helpers/epub_content_parser.dart';
 import 'package:cosmos_epub/Helpers/html_paginator.dart';
@@ -252,6 +254,9 @@ class _PagingWidgetState extends State<PagingWidget> {
         chapterIndex: widget.chapterIndex,
         accentColor: widget.accentColor,
         backgroundColor: widget.backgroundColor,
+        copySelectedTextLabel: widget.copySelectedTextLabel,
+        selectAllTextLabel: widget.selectAllTextLabel,
+        removeHighlightLabel: widget.removeHighlightLabel,
         onTextTap: widget.onTextTap,
       );
     }).toList();
@@ -361,6 +366,9 @@ class _HighlightablePage extends StatefulWidget {
   final int chapterIndex;
   final Color accentColor;
   final Color backgroundColor;
+  final String copySelectedTextLabel;
+  final String selectAllTextLabel;
+  final String removeHighlightLabel;
   final VoidCallback onTextTap;
 
   const _HighlightablePage({
@@ -372,6 +380,9 @@ class _HighlightablePage extends StatefulWidget {
     required this.chapterIndex,
     this.accentColor = Colors.indigoAccent,
     this.backgroundColor = Colors.white,
+    required this.copySelectedTextLabel,
+    required this.selectAllTextLabel,
+    required this.removeHighlightLabel,
     required this.onTextTap,
   });
 
