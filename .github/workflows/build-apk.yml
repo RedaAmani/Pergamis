@@ -44,14 +44,29 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
+          if [ -n "$KEYSTORE_BASE64" ] || [ -n "$KEYSTORE_PASSWORD" ] || [ -n "$KEY_PASSWORD" ] || [ -n "$KEY_ALIAS" ]; then
+            for secret in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS; do
+              if [ -z "${!secret}" ]; then
+                echo "::error::Missing GitHub secret: $secret"
+                exit 1
+              fi
+            done
+
             echo "$KEYSTORE_BASE64" | base64 --decode > android/keystore.jks
+            test -s android/keystore.jks
+
+            keytool -list \
+              -keystore android/keystore.jks \
+              -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" > /dev/null
+
             {
               echo "storePassword=$KEYSTORE_PASSWORD"
               echo "keyPassword=$KEY_PASSWORD"
               echo "keyAlias=$KEY_ALIAS"
               echo "storeFile=../keystore.jks"
             } > android/key.properties
+
             echo "MODE=release" >> "$GITHUB_ENV"
           else
             # Le build exige ce fichier, même pour un APK debug.
