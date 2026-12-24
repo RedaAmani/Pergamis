@@ -633,6 +633,59 @@ class _HighlightablePageState extends State<_HighlightablePage> {
   }
 }
 
+/// Positions the custom Android toolbar relative to the selection anchors.
+class _PageToolbarLayoutDelegate extends SingleChildLayoutDelegate {
+  const _PageToolbarLayoutDelegate({
+    required this.anchor,
+    required this.topPadding,
+    required this.bottomPadding,
+  });
+
+  final TextSelectionToolbarAnchors anchor;
+  final double topPadding;
+  final double bottomPadding;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final maxWidth = constraints.maxWidth - 16;
+    final maxHeight = constraints.maxHeight - topPadding - bottomPadding - 16;
+
+    return BoxConstraints(
+      maxWidth: maxWidth > 0 ? maxWidth : 0,
+      maxHeight: maxHeight > 0 ? maxHeight : 0,
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final minLeft = 8.0;
+    final maxLeft = size.width - childSize.width - 8;
+    final left = (anchor.primaryAnchor.dx - childSize.width / 2)
+        .clamp(minLeft, maxLeft >= minLeft ? maxLeft : minLeft)
+        .toDouble();
+
+    final minTop = topPadding + 8;
+    final maxTop = size.height - bottomPadding - childSize.height - 8;
+    final boundedMaxTop = maxTop >= minTop ? maxTop : minTop;
+
+    final above = anchor.primaryAnchor.dy - childSize.height - 8;
+    final below = (anchor.secondaryAnchor ?? anchor.primaryAnchor).dy + 8;
+    final preferredTop = above >= minTop ? above : below;
+
+    final top = preferredTop.clamp(minTop, boundedMaxTop).toDouble();
+
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldRelayout(_PageToolbarLayoutDelegate oldDelegate) {
+    return anchor.primaryAnchor != oldDelegate.anchor.primaryAnchor ||
+        anchor.secondaryAnchor != oldDelegate.anchor.secondaryAnchor ||
+        topPadding != oldDelegate.topPadding ||
+        bottomPadding != oldDelegate.bottomPadding;
+  }
+}
+
 /// Page-level toolbar with highlight colors + copy + select all.
 class _PageToolbar extends StatelessWidget {
   final TextSelectionToolbarAnchors anchor;
@@ -657,33 +710,26 @@ class _PageToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-    final iconColor = isAndroid
-        ? (Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : Colors.black87)
-        : Colors.white70;
+    final platform = defaultTargetPlatform;
+    final isAndroid = platform == TargetPlatform.android;
+    final isLinux = platform == TargetPlatform.linux;
+    final colorScheme = Theme.of(context).colorScheme;
+    final iconColor = colorScheme.onSurface;
 
     Widget actionButton({
       required IconData icon,
       required String label,
       required VoidCallback onTap,
     }) {
-      final button = GestureDetector(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Icon(icon, size: 20, color: iconColor),
-        ),
+      final button = IconButton(
+        onPressed: onTap,
+        tooltip: isLinux ? null : label,
+        icon: Icon(icon, size: 20),
+        color: iconColor,
+        visualDensity: VisualDensity.compact,
       );
 
-      if (isAndroid) return button;
-
-      return Tooltip(
-        message: label,
-        waitDuration: const Duration(milliseconds: 500),
-        child: button,
-      );
+      return button;
     }
 
     final toolbarContent = Padding(
@@ -696,22 +742,24 @@ class _PageToolbar extends StatelessWidget {
             spacing: 0,
             runSpacing: 6,
             children: [
-              ...highlightColors.map((color) => GestureDetector(
-                    onTap: () => onColorSelected(color),
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white54,
-                          width: 1.5,
-                        ),
+              ...highlightColors.map(
+                (color) => GestureDetector(
+                  onTap: () => onColorSelected(color),
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: colorScheme.outline,
+                        width: 1.5,
                       ),
                     ),
-                  )),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -741,10 +789,21 @@ class _PageToolbar extends StatelessWidget {
     );
 
     if (isAndroid) {
-      return TextSelectionToolbar(
-        anchorAbove: anchor.primaryAnchor,
-        anchorBelow: anchor.secondaryAnchor ?? anchor.primaryAnchor,
-        children: [toolbarContent],
+      final padding = MediaQuery.paddingOf(context);
+
+      return CustomSingleChildLayout(
+        delegate: _PageToolbarLayoutDelegate(
+          anchor: anchor,
+          topPadding: padding.top,
+          bottomPadding: padding.bottom,
+        ),
+        child: Material(
+          elevation: 6,
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: toolbarContent,
+        ),
       );
     }
 

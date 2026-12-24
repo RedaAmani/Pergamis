@@ -22,6 +22,7 @@ import 'package:calibre_web_companion/shared/widgets/book_list_tile_skeleton_wid
 import 'package:calibre_web_companion/shared/widgets/book_list_tile_widget.dart';
 import 'package:calibre_web_companion/shared/widgets/book_view_mode_selector.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
@@ -38,10 +39,18 @@ class _BookViewPageState extends State<BookViewPage> {
   bool _isUploadSheetShown = false;
   int _lastObservedBookCount = 0;
 
-  Widget _buildResponsiveGrid(Widget Function(int) builder) {
+  Widget _buildResponsiveGrid(
+    BookViewState state,
+    Widget Function(int) builder,
+  ) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        return builder(responsiveGridColumnCount(constraints.maxWidth));
+        final columnCount =
+            defaultTargetPlatform == TargetPlatform.android
+                ? state.columnCount.clamp(1, 5).toInt()
+                : responsiveGridColumnCount(constraints.maxWidth);
+
+        return builder(columnCount);
       },
     );
   }
@@ -241,6 +250,7 @@ class _BookViewPageState extends State<BookViewPage> {
                   },
                 )
                 : _buildResponsiveGrid(
+                  state,
                   (columnCount) => GridView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.all(16.0),
@@ -307,6 +317,7 @@ class _BookViewPageState extends State<BookViewPage> {
 
   Widget _buildBookGridSkeletons(BookViewState state) {
     return _buildResponsiveGrid(
+      state,
       (columnCount) => GridView.builder(
         padding: const EdgeInsets.all(16.0),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -378,6 +389,7 @@ class _BookViewPageState extends State<BookViewPage> {
                 },
               )
               : _buildResponsiveGrid(
+                state,
                 (columnCount) => GridView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16.0),
