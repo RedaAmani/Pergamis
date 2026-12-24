@@ -52,13 +52,25 @@ jobs:
               fi
             done
 
-            echo "$KEYSTORE_BASE64" | base64 --decode > android/keystore.jks
-            test -s android/keystore.jks
+            echo "Checking Base64 keystore data..."
+            if ! printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/keystore.jks; then
+              echo "::error::Base64 decoding failed."
+              exit 1
+            fi
 
-            keytool -list \
+            if [ ! -s android/keystore.jks ]; then
+              echo "::error::Decoded keystore is empty."
+              exit 1
+            fi
+
+            echo "Checking keystore password and alias..."
+            if ! keytool -list \
               -keystore android/keystore.jks \
               -storepass "$KEYSTORE_PASSWORD" \
-              -alias "$KEY_ALIAS" > /dev/null
+              -alias "$KEY_ALIAS"; then
+              echo "::error::Keystore validation failed. Check password, alias and Base64 secret."
+              exit 1
+            fi
 
             {
               echo "storePassword=$KEYSTORE_PASSWORD"
@@ -68,8 +80,8 @@ jobs:
             } > android/key.properties
 
             echo "MODE=release" >> "$GITHUB_ENV"
+            echo "Release signing configuration validated."
           else
-            # Le build exige ce fichier, même pour un APK debug.
             {
               echo "storePassword=unused"
               echo "keyPassword=unused"
