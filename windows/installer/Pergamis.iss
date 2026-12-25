@@ -27,6 +27,7 @@ OutputBaseFilename=Pergamis-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+WizardImageFile=wizard-image.png
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
