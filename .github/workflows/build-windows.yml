@@ -61,8 +61,8 @@ jobs:
           New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 
           & $iscc.FullName `
-            "--define=MyAppVersion=$appVersion" `
-            "--output-dir=$outputDir" `
+            "/DMyAppVersion=$appVersion" `
+            "/O$outputDir" `
             "windows/installer/Pergamis.iss"
 
           if ($LASTEXITCODE -ne 0) {
