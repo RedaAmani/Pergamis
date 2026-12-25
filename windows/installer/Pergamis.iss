@@ -28,6 +28,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 WizardImageFile=wizard-image.png
+WizardSmallImageFile=wizard-small-image.png
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
