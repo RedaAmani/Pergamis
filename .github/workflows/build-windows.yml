@@ -49,15 +49,6 @@ jobs:
             throw "Inno Setup compiler (ISCC.exe) not found."
           }
 
-          $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($iscc.FullName)
-          $compilerVersion = [version]$versionInfo.FileVersion
-
-          if ($compilerVersion -lt [version]"6.5.0") {
-            throw "Inno Setup 6.5.0 or newer is required. Found: $compilerVersion"
-          }
-
-          Write-Host "Inno Setup version: $compilerVersion"
-
           $pubspec = Get-Content "pubspec.yaml" -Raw
 
           if ($pubspec -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)(?:\+\d+)?\s*$') {
