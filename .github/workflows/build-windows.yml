@@ -34,6 +34,56 @@ jobs:
       - name: Build Windows Release
         run: flutter build windows --release
 
+      - name: Build Windows Installer
+        shell: pwsh
+        run: |
+          $paths = @(
+            "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup *\ISCC.exe"
+          )
+
+          $iscc = Get-ChildItem -Path $paths -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+
+          if (-not $iscc) {
+            throw "Inno Setup compiler (ISCC.exe) not found."
+          }
+
+          $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($iscc.FullName)
+          $compilerVersion = [version]$versionInfo.FileVersion
+
+          if ($compilerVersion -lt [version]"6.5.0") {
+            throw "Inno Setup 6.5.0 or newer is required. Found: $compilerVersion"
+          }
+
+          Write-Host "Inno Setup version: $compilerVersion"
+
+          $pubspec = Get-Content "pubspec.yaml" -Raw
+
+          if ($pubspec -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)(?:\+\d+)?\s*$') {
+            throw "Unable to read application version from pubspec.yaml."
+          }
+
+          $appVersion = $Matches[1]
+          $outputDir = Join-Path $env:GITHUB_WORKSPACE "build/windows/installer"
+
+          New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
+
+          & $iscc.FullName `
+            "--define=MyAppVersion=$appVersion" `
+            "--output-dir=$outputDir" `
+            "windows/installer/Pergamis.iss"
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed."
+          }
+
+          if (-not (Test-Path "$outputDir/Pergamis-Setup.exe")) {
+            throw "Pergamis-Setup.exe was not generated."
+          }
+
+          Write-Host "Installer generated successfully."
+
       - name: Prepare Portable Bundle
         shell: pwsh
         run: |
@@ -59,5 +109,13 @@ jobs:
         with:
           name: pergamis-windows-x64
           path: ${{ runner.temp }}/pergamis-package/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: pergamis-windows-setup
+          path: build/windows/installer/Pergamis-Setup.exe
           if-no-files-found: error
           retention-days: 14
