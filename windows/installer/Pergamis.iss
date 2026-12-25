@@ -15,6 +15,7 @@ DefaultGroupName=Pergamis
 
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+UsePreviousPrivileges=no
 
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
@@ -26,6 +27,7 @@ SetupIconFile=..\runner\resources\app_icon.ico
 OutputBaseFilename=Pergamis-Setup
 Compression=lzma2
 SolidCompression=yes
+DisableWelcomePage=no
 WizardStyle=modern
 WizardImageFile=wizard-image.png
 WizardSmallImageFile=wizard-small-image.png
