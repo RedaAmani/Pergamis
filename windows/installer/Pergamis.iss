@@ -39,8 +39,6 @@ Name: "portuguesebrazil"; MessagesFile: "compiler:Languages\BrazilianPortuguese.
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
-Name: "chinesetraditional"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
 
 [Tasks]
 Name: "desktopicon"; \
