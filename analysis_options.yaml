@@ -10,7 +10,6 @@ analyzer:
     - packages/**
     - build/**
     - android/**
-    - ios/**
     - windows/**
     - linux/**
   errors:

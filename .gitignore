@@ -25,7 +25,6 @@ migrate_working_dir/
 
 # Flutter/Dart/Pub related
 **/doc/api/
-**/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
@@ -59,19 +58,5 @@ distribution/whatsnew/
 *.apk
 prerelease/
 
-# fastlane secrets and output
-ios/fastlane/.env
-ios/fastlane/report.xml
-ios/fastlane/README.md
-ios/fastlane/Preview.html
-ios/fastlane/test_output
-ios/vendor/bundle/
-*.ipa
-*.dSYM.zip
-*.p8
-
 # Store screenshot pipeline (local only)
 /screenshots/
-
-# App Store upload screenshots (generated, kept out of the repo)
-ios/fastlane/screenshots/**/*.png
