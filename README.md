@@ -1,84 +1,84 @@
 # Pergamis
 
-Pergamis est une application permettant de parcourir et de gérer une bibliothèque de livres hébergée sur [Calibre-Web](https://github.com/janeczku/calibre-web), [Calibre-Web Automated](https://github.com/crocodilestick/Calibre-Web-Automated), [Calibre-Web-NextGen](https://github.com/new-usemame/Calibre-Web-NextGen), [Grimmory](https://github.com/grimmory-tools/grimmory) ou tout autre serveur compatible OPDS.
+Pergamis is an application for browsing and managing a book library hosted on [Calibre-Web](https://github.com/janeczku/calibre-web), [Calibre-Web Automated](https://github.com/crocodilestick/Calibre-Web-Automated), [Calibre-Web-NextGen](https://github.com/new-usemame/Calibre-Web-NextGen), [Grimmory](https://github.com/grimmory-tools/grimmory), or any other OPDS-compatible server.
 
-Développé avec [Flutter](https://flutter.dev), Pergamis est disponible sur **Windows, Linux et Android**. L'application permet de parcourir et de gérer sa bibliothèque, de télécharger des livres et de lire des fichiers EPUB et PDF.
+Built with [Flutter](https://flutter.dev), Pergamis is available on **Windows, Linux, and Android**. The application lets you browse and manage your library, download books, and read EPUB and PDF files.
 
 ## Installation
 
-Téléchargez la dernière version de Pergamis depuis la page [Releases](https://github.com/RedaAmani/Pergamis/releases).
+Download the latest version of Pergamis from the [Releases](https://github.com/RedaAmani/Pergamis/releases) page.
 
 ### Windows
 
-Deux formats sont prévus pour Windows 64 bits :
+Two formats are available for 64-bit Windows:
 
-- **Installateur (`Pergamis-Setup.exe`)** : installation classique avec raccourcis dans le menu Démarrer, option de création d'un raccourci sur le bureau et désinstallation depuis Windows. L'installation peut être effectuée pour l'utilisateur courant ou pour tous les utilisateurs.
-- **Version portable** : archive à extraire dans le dossier de votre choix. L'application se lance avec `Pergamis.exe`, sans installation.
+- **Installer (`Pergamis-Setup.exe`)**: standard installation with Start Menu shortcuts, an optional desktop shortcut, and an uninstaller available through Windows. You can install the application for the current user or for all users.
+- **Portable version**: an archive to extract to a folder of your choice. Run `Pergamis.exe` to launch the application without installing it.
 
 ### Linux
 
-Deux formats sont prévus pour Linux x86_64 :
+Two formats are available for Linux x86_64:
 
-- **Paquet Debian (`.deb`)** : installation intégrée au système, avec entrée dans le menu des applications et désinstallation via le gestionnaire de paquets.
-- **Version portable (`.tar.gz`)** : archive à extraire, puis lancement de l'exécutable `pergamis` depuis le dossier extrait.
+- **Debian package (`.deb`)**: system-integrated installation, with an application menu entry and uninstallation through the package manager.
+- **Portable version (`.tar.gz`)**: extract the archive, then run the `pergamis` executable from the extracted folder.
 
-## Fonctionnalités
+## Features
 
-- Connexion aux serveurs Calibre-Web, Calibre-Web Automated, Calibre-Web-NextGen, Grimmory et aux catalogues OPDS.
-- Parcours de la bibliothèque et recherche de livres.
-- Navigation par catégories et consultation des métadonnées.
-- Gestion des statuts de lecture, des favoris et des étagères.
-- Création et consultation de Magic Shelves sur les serveurs compatibles.
-- Lecture intégrée des livres EPUB et PDF.
-- Personnalisation de l'affichage, du thème et de la taille du texte.
-- Téléchargement de livres et envoi de fichiers vers la bibliothèque.
-- Intégration de services tels que BookDrop, Send-to-E-Reader et Shelfmark, selon la configuration du serveur.
+- Connect to Calibre-Web, Calibre-Web Automated, Calibre-Web-NextGen, Grimmory, and OPDS catalogs.
+- Browse your library and search for books.
+- Browse by category and view book metadata.
+- Manage reading statuses, favorites, and shelves.
+- Create and browse Magic Shelves on compatible servers.
+- Read EPUB and PDF books using the built-in reader.
+- Customize the display, theme, and text size.
+- Download books and upload files to your library.
+- Integrate with services such as BookDrop, Send-to-E-Reader, and Shelfmark, depending on your server configuration.
 
-Certaines fonctionnalités dépendent du serveur utilisé, des droits du compte et des services configurés.
+Some features depend on the server in use, account permissions, and configured services.
 
-## Synchronisation de la progression de lecture
+## Reading Progress Synchronization
 
-Pergamis propose plusieurs méthodes de synchronisation selon le serveur et le type de lecteur utilisé.
+Pergamis supports several synchronization methods, depending on the server and reader being used.
 
-| Méthode | Compatibilité | Fonctionnement |
+| Method | Compatibility | How it works |
 |---|---|---|
-| KOReader Sync | Calibre-Web Automated et Calibre-Web-NextGen | Synchronisation de la progression EPUB avec les appareils utilisant KOReader. |
-| WebDAV | Serveurs disposant d'un service WebDAV | Synchronisation de la progression EPUB, PDF et CBZ. |
-| Statut de lecture | Calibre-Web et ses dérivés | Mise à jour du statut d'un livre lorsqu'il est terminé dans le lecteur intégré. |
+| KOReader Sync | Calibre-Web Automated and Calibre-Web-NextGen | Synchronizes EPUB reading progress with devices running KOReader. |
+| WebDAV | Servers providing a WebDAV service | Synchronizes reading progress for EPUB, PDF, and CBZ files. |
+| Reading status | Calibre-Web and its derivatives | Updates a book's reading status when it is finished in the built-in reader. |
 
-Calibre-Web standard ne fournit pas d'API dédiée à la synchronisation des positions de lecture. Les possibilités de synchronisation varient donc selon le serveur.
+Standard Calibre-Web does not provide a dedicated API for synchronizing reading positions. Synchronization options therefore vary depending on the server.
 
-### Catalogues OPDS
+### OPDS Catalogs
 
-Les catalogues OPDS permettent de parcourir et de télécharger des livres. Le protocole OPDS étant en lecture seule, la modification des métadonnées et la gestion des étagères nécessitent une connexion directe au serveur avec un compte disposant des droits appropriés.
+OPDS catalogs allow you to browse and download books. Since the OPDS protocol is read-only, editing metadata and managing shelves require a direct connection to the server using an account with the appropriate permissions.
 
-## Signalement et contributions
+## Bug Reports and Contributions
 
-Les rapports de bugs, suggestions et demandes d'amélioration sont les bienvenus.
+Bug reports, suggestions, and feature requests are welcome.
 
-- [Signaler un problème](https://github.com/RedaAmani/Pergamis/issues/new)
-- [Consulter les problèmes ouverts](https://github.com/RedaAmani/Pergamis/issues)
-- [Guide de contribution](CONTRIBUTING.md)
+- [Report an issue](https://github.com/RedaAmani/Pergamis/issues/new)
+- [View open issues](https://github.com/RedaAmani/Pergamis/issues)
+- [Contribution guide](CONTRIBUTING.md)
 
-## Confidentialité
+## Privacy
 
-Pergamis ne collecte aucune donnée personnelle ni information sur l'utilisation de l'application. Il ne contient aucun service d'analyse, de suivi ou de publicité.
+Pergamis does not collect personal data or information about how the application is used. It contains no analytics, tracking, or advertising services.
 
-Les paramètres, identifiants, livres téléchargés et données de lecture sont stockés localement sur l'appareil.
+Settings, credentials, downloaded books, and reading data are stored locally on your device.
 
-Consulter la [politique de confidentialité](PRIVACY.md) pour plus de détails.
+See the [Privacy Policy](PRIVACY.md) for more details.
 
-## Licence
+## License
 
-Pergamis est distribué sous licence [GNU General Public License v3.0](LICENSE), accompagnée d'une [permission additionnelle](LICENSE-EXCEPTION.md).
+Pergamis is distributed under the [GNU General Public License v3.0](LICENSE), accompanied by an [additional permission](LICENSE-EXCEPTION.md).
 
-Les bibliothèques tierces conservent leurs propres licences. Les informations correspondantes sont disponibles dans leurs fichiers de licence et dans la page des licences de l'application.
+Third-party libraries retain their own licenses. The corresponding information is available in their license files and in the application's license information page.
 
-## Crédits
+## Credits
 
-Pergamis est un fork du projet [Calibre Web Companion](https://github.com/doen1el/calibre-web-companion). Le travail du projet d'origine constitue la base de cette application.
+Pergamis is a fork of the [Calibre Web Companion](https://github.com/doen1el/calibre-web-companion) project. The original project's work forms the foundation of this application.
 
-Autres projets et outils utilisés :
+Other projects and tools used:
 
 - [Calibre-Web](https://github.com/janeczku/calibre-web)
 - [Calibre-Web Automated](https://github.com/crocodilestick/Calibre-Web-Automated)
