@@ -1,6 +1,6 @@
 # Additional permission under GNU GPL version 3 section 7
 
-Calibre Web Companion is licensed under the GNU General Public License,
+Pergamis is licensed under the GNU General Public License,
 version 3 (see [LICENSE](LICENSE)). In addition, the copyright holders grant
 the following permission under section 7 of that license:
 
