@@ -232,9 +232,7 @@ Future<void> init() async {
 
   // BLoCs
   getIt.registerFactory<MeBloc>(
-    () => MeBloc(
-      repository: getIt<MeRepository>(),
-    ),
+    () => MeBloc(repository: getIt<MeRepository>()),
   );
 
   //? Discover Feature
@@ -327,9 +325,7 @@ Future<void> init() async {
 
   // BLoCs
   getIt.registerFactory<SettingsBloc>(
-    () => SettingsBloc(
-      repository: getIt<SettingsRepository>(),
-    ),
+    () => SettingsBloc(repository: getIt<SettingsRepository>()),
   );
 
   //? Download Service Feature

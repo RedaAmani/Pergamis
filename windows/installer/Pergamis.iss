@@ -1,6 +1,6 @@
 #define MyAppName "Pergamis"
 #ifndef MyAppVersion
-#define MyAppVersion "2.3.13"
+#define MyAppVersion "26.1.0"
 #endif
 #define MyAppPublisher "Pergamis"
 

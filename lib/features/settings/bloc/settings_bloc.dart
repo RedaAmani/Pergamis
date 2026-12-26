@@ -10,8 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final SettingsRepository repository;
-  SettingsBloc({required this.repository})
-    : super(const SettingsState()) {
+  SettingsBloc({required this.repository}) : super(const SettingsState()) {
     on<LoadSettings>(_onLoadSettings);
     on<SetThemeMode>(_onSetThemeMode);
     on<SetThemeSource>(_onSetThemeSource);
@@ -112,7 +111,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
           enabledCategoryItems: settings.enabledCategoryItems,
         ),
       );
-
     } catch (e) {
       emit(
         state.copyWith(

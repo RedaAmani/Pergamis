@@ -29,7 +29,7 @@ for command in dpkg-deb dpkg-shlibdeps dpkg readelf; do
   }
 done
 
-VERSION="$(sed -n 's/^version: *//p' pubspec.yaml | head -n 1)"
+VERSION="$(sed -n -E 's/^version: *([0-9]+\.[0-9]+\.[0-9]+)(\+[0-9]+)?$/\1/p' pubspec.yaml | head -n 1)"
 ARCH="$(dpkg --print-architecture)"
 
 if [[ -z "$VERSION" ]]; then

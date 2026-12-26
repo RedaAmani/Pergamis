@@ -27,7 +27,6 @@ class MeBloc extends Bloc<MeEvent, MeState> {
           showStats: showStats,
         ),
       );
-
     } catch (e) {
       emit(state.copyWith(status: MeStatus.error, errorMessage: e.toString()));
     }

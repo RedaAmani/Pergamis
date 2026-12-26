@@ -8,6 +8,16 @@ name: 'Build Pergamis Android APK'
 # APK "release" signé avec ta propre clé.
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      KEYSTORE_BASE64:
+        required: true
+      KEYSTORE_PASSWORD:
+        required: true
+      KEY_PASSWORD:
+        required: true
+      KEY_ALIAS:
+        required: true
 
 jobs:
   build:

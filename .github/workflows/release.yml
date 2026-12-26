@@ -1,0 +1,159 @@
+name: Release Pergamis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate release version
+        id: version
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases can only be started from main."
+            exit 1
+          fi
+
+          VERSION="$(sed -n -E 's/^version: *([0-9]+\.[0-9]+\.[0-9]+)(\+[0-9]+)?$/\1/p' pubspec.yaml | head -n 1)"
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid or missing application version in pubspec.yaml."
+            exit 1
+          fi
+
+          echo "Release version: $VERSION"
+
+          set +e
+          TAG_RESULT="$(git ls-remote --exit-code origin "refs/tags/$VERSION" 2>&1)"
+          TAG_STATUS=$?
+          set -e
+
+          if [ "$TAG_STATUS" -eq 0 ]; then
+            echo "::error::Git tag $VERSION already exists."
+            exit 1
+          elif [ "$TAG_STATUS" -ne 2 ]; then
+            echo "::error::Unable to check whether tag $VERSION exists."
+            echo "$TAG_RESULT"
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Build Linux
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-linux.yml
+
+  windows:
+    name: Build Windows
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-windows.yml
+
+  android:
+    name: Build Android
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-apk.yml
+    secrets: inherit
+
+  release:
+    name: Publish GitHub release
+    needs:
+      - prepare
+      - linux
+      - windows
+      - android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pergamis-*
+          merge-multiple: true
+          path: dist
+
+      - name: Prepare and validate release files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Downloaded files:"
+          find dist -maxdepth 3 -type f -print
+
+          test -s dist/pergamis-linux-x64.tar.gz
+          test -s dist/pergamis-linux-amd64.deb
+          test -s dist/Pergamis-Setup.exe
+
+          if [ ! -d dist/Pergamis ]; then
+            echo "::error::Windows portable bundle directory is missing."
+            exit 1
+          fi
+
+          test -s dist/Pergamis/Pergamis.exe
+          test -d dist/Pergamis/data
+
+          (
+            cd dist
+            zip -qr pergamis-windows-x64.zip Pergamis
+          )
+
+          APK_COUNT="$(find dist -maxdepth 1 -type f -name '*.apk' | wc -l)"
+
+          if [ "$APK_COUNT" -ne 3 ]; then
+            echo "::error::Expected 3 Android APK files, found $APK_COUNT."
+            exit 1
+          fi
+
+          echo "Final release files:"
+          find dist -maxdepth 1 -type f -printf '%f\n' | sort
+
+          FILE_COUNT="$(find dist -maxdepth 1 -type f | wc -l)"
+
+          if [ "$FILE_COUNT" -ne 7 ]; then
+            echo "::error::Expected 7 release files, found $FILE_COUNT."
+            exit 1
+          fi
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -t RELEASE_FILES < <(
+            find dist -maxdepth 1 -type f -print | sort
+          )
+
+          if [ "${#RELEASE_FILES[@]}" -ne 7 ]; then
+            echo "::error::Expected 7 release files."
+            exit 1
+          fi
+
+          gh release create "$VERSION" \
+            "${RELEASE_FILES[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Pergamis $VERSION" \
+            --generate-notes
