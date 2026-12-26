@@ -1,53 +1,45 @@
 # Privacy Policy
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-12-26_
 
-Calibre Web Companion ("the app") is an open-source client for servers that
-you run or have access to yourself, such as Calibre-Web, Calibre-Web Automated
-or other OPDS servers. The developer does not operate any server for the app
-and does not receive any of your data.
+Pergamis is an open-source application for accessing and managing book libraries hosted on servers that you own or have permission to use, such as Calibre-Web, Calibre-Web Automated, Calibre-Web-NextGen, Grimmory or other OPDS-compatible servers.
+
+The developer does not operate any server for Pergamis, collect user data or receive information about how the application is used.
 
 ## Data the app collects
 
-None. The app contains no analytics, no tracking, no advertising and no crash
-reporting service.
+None. Pergamis does not collect personal data or usage information.
+
+The app contains no analytics, tracking, advertising or crash reporting service.
+
+When you use external services through Pergamis, any information exchanged with those services is handled by those services according to their own privacy policies. You are responsible for the services you choose to use and the information you choose to share with them.
 
 ## Data stored on your device
 
-The app stores the following only on your device:
+Pergamis stores application data locally on your device, including:
 
-- Your server address, user name and password or session cookie, so you stay
-  logged in.
-- Your settings, downloaded books, cached covers, reading progress and
-  bookmarks.
-- Optional credentials you enter for other services (for example a WebDAV
-  server, a KOReader sync server or metadata API keys).
+- Server addresses and login credentials, so you can stay connected.
+- Application settings, downloaded books, cached covers, reading progress and bookmarks.
+- Credentials and settings for optional services you configure, such as WebDAV, KOReader Sync or metadata providers.
 
-Deleting the app deletes this data.
+This information remains on your device and is not collected by the Pergamis developer.
 
 ## Connections the app makes
 
-The app only connects to services you configure or actively use:
+Pergamis connects to the services you configure or choose to use:
 
-- **Your book server** (Calibre-Web, Calibre-Web Automated, calibre content
-  server, OPDS): to browse, download, upload and edit your books.
-- **Optional services you set up yourself:** WebDAV (reading progress sync),
-  KOReader sync server, BookDrop / Send-to-E-Reader, Shelfmark.
-- **ISBN / metadata lookups**, only when you scan or search for a book's
-  metadata: depending on your settings Open Library, Google Books, the
-  Bibliothèque nationale de France (BnF), Hardcover or ISBNdb. The ISBN or
-  search text is sent to the selected service. Their own privacy policies
-  apply.
+- **Your book server:** Calibre-Web, Calibre-Web Automated, Calibre-Web-NextGen, Grimmory, calibre content server or another OPDS-compatible server, to browse, download, upload and manage your books.
+- **Optional services you choose to use:** WebDAV for reading progress synchronisation, KOReader Sync, BookDrop, Send-to-E-Reader and Shelfmark.
+- **Book metadata providers:** Open Library, Google Books, the Bibliothèque nationale de France (BnF), Hardcover and ISBNdb, when you search for or retrieve book metadata. The ISBN or search terms may be sent to the selected providers.
 
-## Permissions
+These connections are made to provide the features you choose to use. The privacy policies and terms of the respective services apply to information exchanged with them.
 
-- **Camera:** only to scan a book's ISBN barcode. Images are not stored or
-  sent anywhere.
-- **Photo library:** only to pick an image as a new book cover, which is then
-  uploaded to your own server.
-- **Local network:** to reach your server when it runs in your home network.
+## Device access
+
+- **File access:** When you choose an image file to use as a book cover, Pergamis accesses the file you selected. You decide whether to upload that cover to your own book server.
+- **Network access:** Pergamis uses network connectivity to reach the servers and services you configure or choose to use, including servers on your local network.
 
 ## Contact
 
-Questions about this policy: please open an issue at
+Questions about this policy: please open an issue at  
 https://github.com/RedaAmani/Pergamis/issues
