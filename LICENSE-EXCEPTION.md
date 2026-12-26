@@ -27,12 +27,13 @@ accepted under the GPL, version 3, together with this permission (see
 
 ## Why this exists
 
-The app is published on the App Store for a small one-time price, which only
-covers Apple's annual developer fee. The App Store's terms are widely
-considered incompatible with the plain GPL, so this permission makes that
-distribution possible without taking anything away from users:
+This additional permission clarifies how the code in this repository may be
+distributed through app distribution platforms whose terms impose restrictions
+that would otherwise conflict with the GNU General Public License, version 3.
 
-- The full source code stays available under the GPL, version 3.
-- Anyone can build the app themselves and sign the `.ipa` for their own
-  devices, free of charge.
-- The Android builds (GitHub releases, F-Droid, Google Play) are not affected.
+It allows such distribution while ensuring that the corresponding source code
+remains available to everyone, free of charge and without platform-imposed
+restrictions.
+
+The permission applies only to the code covered by this repository. Third-party
+libraries remain subject to their respective licenses.
