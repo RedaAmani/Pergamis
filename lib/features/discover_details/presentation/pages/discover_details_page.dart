@@ -15,10 +15,12 @@ import 'package:calibre_web_companion/features/discover_details/presentation/wid
 import 'package:calibre_web_companion/features/discover_details/presentation/widgets/category_list_item_widget.dart';
 import 'package:calibre_web_companion/l10n/app_localizations.dart';
 import 'package:calibre_web_companion/main.dart';
+import 'package:calibre_web_companion/shared/utils/responsive_grid.dart';
 import 'package:calibre_web_companion/shared/widgets/book_card_skeleton_widget.dart';
 import 'package:calibre_web_companion/shared/widgets/book_card_widget.dart';
 import 'package:calibre_web_companion/shared/widgets/book_cover_widget.dart';
 import 'package:calibre_web_companion/shared/widgets/book_view_mode_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -242,11 +244,11 @@ class DiscoverDetailsPage extends StatelessWidget {
           () => context.read<DiscoverDetailsBloc>().add(
             const LoadMoreDiscoverBooks(),
           ),
-      sliver: SliverPadding(
-        padding: const EdgeInsets.all(16.0),
-        sliver:
-            viewState.isListView
-                ? SliverList(
+      sliver:
+          viewState.isListView
+              ? SliverPadding(
+                padding: const EdgeInsets.all(16.0),
+                sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) => _buildBookListTile(
                       context,
@@ -256,29 +258,44 @@ class DiscoverDetailsPage extends StatelessWidget {
                     ),
                     childCount: feed.books.length,
                   ),
-                )
-                : SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: viewState.columnCount,
-                    childAspectRatio: viewState.columnCount <= 2 ? 0.7 : 0.9,
-                    crossAxisSpacing: 16.0,
-                    mainAxisSpacing: 16.0,
-                  ),
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final book = feed.books[index];
-                    return BookCard(
-                      showDetails: viewState.showCoverDetails,
-                      bookId: book.id,
-                      coverUrl: book.coverUrl,
-                      title: book.title,
-                      authors: book.authors,
-                      isLoading: state.loadingBookId == book.id,
-                      onTap: () => _openBook(context, book),
-                      topLeftBadge: seriesView ? '${index + 1}' : null,
-                    );
-                  }, childCount: feed.books.length),
                 ),
-      ),
+              )
+              : SliverLayoutBuilder(
+                builder: (context, constraints) {
+                  final columnCount =
+                      defaultTargetPlatform == TargetPlatform.android
+                          ? viewState.columnCount.clamp(1, 5).toInt()
+                          : responsiveGridColumnCount(
+                            constraints.crossAxisExtent,
+                          );
+
+                  return SliverPadding(
+                    padding: const EdgeInsets.all(16.0),
+                    sliver: SliverGrid(
+                      gridDelegate:
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: columnCount,
+                            childAspectRatio: 0.9,
+                            crossAxisSpacing: 16.0,
+                            mainAxisSpacing: 16.0,
+                          ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final book = feed.books[index];
+                        return BookCard(
+                          showDetails: viewState.showCoverDetails,
+                          bookId: book.id,
+                          coverUrl: book.coverUrl,
+                          title: book.title,
+                          authors: book.authors,
+                          isLoading: state.loadingBookId == book.id,
+                          onTap: () => _openBook(context, book),
+                          topLeftBadge: seriesView ? '${index + 1}' : null,
+                        );
+                      }, childCount: feed.books.length),
+                    ),
+                  );
+                },
+              ),
     );
   }
 
